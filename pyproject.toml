@@ -1,278 +1,167 @@
 [project]
 name = "notewise"
-version = "1.8.1"
-description = "A terminal-native CLI that turns YouTube videos and playlists into hierarchical Markdown study notes, quizzes, transcripts, and multi-format exports (MD · HTML · PDF · DOCX) — through the LLM provider you already pay for."
-readme = { file = "README.md", content-type = "text/markdown" }
+version = "2.0.0.dev0"
+description = "Study notes from YouTube transcripts, written by your coding agent: MCP server, Agent Skill and CLI."
+readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [{ name = "Jaydeep Solanki", email = "contactjaydeepsolanki@gmail.com" }]
-keywords = [
-    # Core identity
-    "youtube",
-    "youtube-cli",
-    "youtube-to-notes",
-    "youtube-transcript",
-    "youtube-playlist",
-    # Use-case
-    "study",
-    "study-notes",
-    "study-guide",
-    "study-cli",
-    "note-taking",
-    "lecture-notes",
-    "course-notes",
-    "academic",
-    # Features
-    "quiz",
-    "chapter-detection",
-    "transcript",
-    "transcription",
-    "summarization",
-    "batch-processing",
-    # Output formats
-    "markdown",
-    "pdf",
-    "docx",
-    "html",
-    # AI / LLM
-    "ai",
-    "ai-notes",
-    "llm",
-    "litellm",
-    "gemini",
-    "openai",
-    "anthropic",
-    "groq",
-    # Tech
-    "cli",
-    "async",
-    "education",
-]
+keywords = ["mcp", "agent-skills", "youtube", "transcript", "study-notes", "quiz"]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
-    "Intended Audience :: Education",
-    "Intended Audience :: End Users/Desktop",
-    "Intended Audience :: Developers",
+    "Development Status :: 3 - Alpha",
     "Environment :: Console",
-    "Framework :: AsyncIO",
-    "License :: Other/Proprietary License",
-    "Natural Language :: English",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
     "Operating System :: OS Independent",
-    "Programming Language :: Python :: Implementation :: CPython",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
-    "Topic :: Education",
-    "Topic :: Internet",
-    "Topic :: Scientific/Engineering :: Artificial Intelligence",
-    "Topic :: Text Processing",
-    "Topic :: Text Processing :: Markup :: Markdown",
-    "Topic :: Text Processing :: Linguistic",
-    "Topic :: Utilities",
-    "Topic :: Multimedia :: Video",
     "Typing :: Typed",
 ]
 dependencies = [
-    "litellm==1.108.1",
-    "typer>=0.27.1,<1",
-    "rich>=15.0.0",
-    "aiolimiter>=1.2.1",
-    "sqlalchemy>=2.0.52",
-    "pydantic>=2.13.4",
-    "pydantic-settings>=2.15.0",
-    "structlog>=26.1.0,<27",
-    "markdown>=3.10.3",
-    "html2docx>=1.6.0",
-    "python-docx>=1.2.0",
-    "fpdf2>=2.8.8",
-    "fonttools>=4.62.1",
-    "defusedxml>=0.7.1",
-    "readchar>=4.2.2",
-    "requests>=2.34.2",
+    "mcp>=2.3,<3",
+    "pydantic>=2.13",
+    "typer>=0.27,<1",
+    "yt-dlp[default]>=2026.12.12",
+    "youtube-transcript-api>=1.2.6",
+    "deno>=2.9.8 ; sys_platform != 'win32' or platform_machine != 'ARM64'",
+    "nodejs-wheel-binaries>=22 ; sys_platform == 'win32' and platform_machine == 'ARM64'",
+    "markdown-it-py>=4",
+    "nh3>=0.3",
+    "python-docx>=1.2",
+    "html2docx>=1.6",
+    "latex2mathml>=3.77",
+    "pygments>=2.19",
 ]
 
 [project.urls]
-Homepage       = "https://notewise.click"
-Documentation  = "https://notewise.click/docs"
-Repository     = "https://github.com/whoisjayd/notewise"
-"Bug Tracker"  = "https://github.com/whoisjayd/notewise/issues"
-Changelog      = "https://github.com/whoisjayd/notewise/releases"
-"Docker Image" = "https://ghcr.io/whoisjayd/notewise"
+Homepage = "https://notewise.click"
+Documentation = "https://notewise.click/docs"
+Repository = "https://github.com/whoisjayd/notewise"
+Issues = "https://github.com/whoisjayd/notewise/issues"
+Changelog = "https://github.com/whoisjayd/notewise/releases"
 
 [project.scripts]
 notewise = "notewise.__main__:main"
 
-# ---------------------------------------------------------------------------
-# Build
-# ---------------------------------------------------------------------------
-
 [build-system]
-requires      = ["hatchling>=1.32.0"]
-build-backend = "hatchling.build"
-
-[tool.hatch.metadata]
-# Disallow PEP 440 direct references (url = "git+…") in published builds.
-allow-direct-references = false
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/notewise"]
-
-[tool.hatch.build.targets.sdist]
-include = [
-    "/src",
-    "/tests",
-    "/README.md",
-    "/LICENSE",
-    "/CONTRIBUTING.md",
-    "/pyproject.toml",
-]
-
-# ---------------------------------------------------------------------------
-# Dev dependencies
-# ---------------------------------------------------------------------------
+requires = ["uv_build>=0.11.7,<0.14"]
+build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "pre-commit>=4.6.2",
-    "pyinstaller>=6.22.2",
-    "pytest>=9.1.1",
-    "pytest-xdist>=3.8.0",
-    "pytest-cov>=7.1.0",
-    "pytest-asyncio>=1.4.0",
-    "pytest-mock>=3.15.1",
-    "ruff>=0.16.4",
-    "bandit[toml]>=1.9.4",
-    "deptry>=0.25.1",
-    "ty>=0.0.74,<1",
-    "pytest-vcr>=1.0.2",
-    "vcrpy>=8.2.0",
+    "hypothesis>=6.140",
+    "import-linter>=2.11",
+    "poethepoet>=0.40",
+    "pre-commit>=4.6",
+    "pytest>=9",
+    "pytest-cov>=7",
+    "ruff>=0.17",
+    "ty>=1.2,<2",
 ]
 
-# ---------------------------------------------------------------------------
-# Ruff
-# ---------------------------------------------------------------------------
+[tool.uv]
+# Give new releases a week to be caught before adopting them. yt-dlp is exempt
+# because an old version stops working when the site changes.
+exclude-newer = "7 days"
+exclude-newer-package = { yt-dlp = false, yt-dlp-ejs = false }
 
 [tool.ruff]
-line-length    = 88
+line-length = 88
 target-version = "py311"
-src            = ["src", "tests", "scripts"]
-unsafe-fixes   = true
+src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = [
-    "E",   # pycodestyle errors
-    "F",   # pyflakes
-    "B",   # flake8-bugbear
-    "C4",  # flake8-comprehensions  — unnecessary list/dict/set calls
-    "I",   # isort
-    "UP",  # pyupgrade
-    "ARG", # flake8-unused-arguments
-    "PTH", # flake8-use-pathlib
-    "RUF", # Ruff-specific rules    — modernisation + correctness
-    "SIM", # flake8-simplify
-    "TCH", # flake8-type-checking   — defer type-only imports into TYPE_CHECKING
+    "E", "W", "F", "I", "N", "B", "UP", "SIM", "RUF", "ANN", "ASYNC", "BLE",
+    "C4", "C90", "D", "DTZ", "LOG", "G", "PERF", "PGH", "PL", "PT", "PTH",
+    "RET", "S", "T20", "TID", "TRY", "ERA", "ARG",
 ]
-ignore = [
-    "RUF012", # mutable class-var annotations — expected with Pydantic models
-]
-per-file-ignores = { "src/notewise/cli/_banner.py" = ["E501"], "src/notewise/storage/schemas.py" = ["TC003"], "tests/**/*.py" = ["ARG001", "ARG002", "RUF003"] }
+# TRY003: AppError messages are built where they are raised, on purpose.
+# D102/D105/D107: class and module docstrings carry the contract.
+ignore = ["E501", "TRY003", "D102", "D105", "D107", "D203", "D213"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 6
+max-branches = 12
+max-statements = 50
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sys.stdout".msg = "stdout is the MCP wire; write through cli.output"
+"os.system".msg = "use subprocess with an argument list"
 
 [tool.ruff.lint.isort]
-known-first-party   = ["notewise"]
-force-single-line   = false
+known-first-party = ["notewise"]
 lines-after-imports = 2
-section-order = [
-    "future",
-    "standard-library",
-    "third-party",
-    "first-party",
-    "local-folder",
-]
 
-[tool.ruff.format]
-quote-style               = "double"
-indent-style              = "space"
-skip-magic-trailing-comma = false
-line-ending               = "auto"
-
-# ---------------------------------------------------------------------------
-# ty  (Astral type-checker)
-# ---------------------------------------------------------------------------
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "S101", "PLR2004", "ANN", "ARG", "PLR0913"]
 
 [tool.ty.environment]
 python-version = "3.11"
-root           = ["./src"]
 
 [tool.ty.src]
-include = ["src/notewise"]
-
-# ---------------------------------------------------------------------------
-# pytest
-# ---------------------------------------------------------------------------
+include = ["src"]
 
 [tool.pytest.ini_options]
-addopts                            = "-ra --tb=short"
-asyncio_mode                       = "auto"
-asyncio_default_fixture_loop_scope = "function"
-testpaths                          = ["tests"]
-python_files                       = "test_*.py"
-python_classes                     = "Test*"
-python_functions                   = "test_*"
-
-# ---------------------------------------------------------------------------
-# Coverage
-# ---------------------------------------------------------------------------
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "-m", "not live"]
+markers = ["live: talks to real services; run with -m live"]
+filterwarnings = ["error"]
 
 [tool.coverage.run]
-source      = ["src/notewise"]
-omit        = ["*/tests/*", "*/__pycache__/*"]
-concurrency = ["thread"]
-branch      = true
+branch = true
+source = ["notewise"]
 
 [tool.coverage.report]
 show_missing = true
-skip_empty   = true
-exclude_lines = [
-    "pragma: no cover",
-    "def __repr__",
-    "raise AssertionError",
-    "raise NotImplementedError",
-    "if __name__ == .__main__.:",
-    "if TYPE_CHECKING:",
-    "@(abc\\.)?abstractmethod",
+fail_under = 90
+
+[tool.importlinter]
+root_package = "notewise"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "layers point inwards"
+type = "layers"
+layers = [
+    "notewise.cli",
+    "notewise.mcp_server",
+    "notewise.container",
+    "notewise.infrastructure",
+    "notewise.services",
+    "notewise.domain",
 ]
 
-[tool.coverage.paths]
-# Map installed / CI paths back to the local source tree so that coverage
-# reports merge correctly when running against an editable install.
-source = [
-    "src/notewise",
-    "*/notewise/src/notewise",
+[[tool.importlinter.contracts]]
+name = "domain and services stay free of I/O libraries"
+type = "forbidden"
+source_modules = ["notewise.domain", "notewise.services"]
+forbidden_modules = [
+    "mcp", "typer", "sqlite3", "subprocess", "yt_dlp", "youtube_transcript_api",
+    "markdown_it", "nh3", "docx",
 ]
 
-# ---------------------------------------------------------------------------
-# Bandit
-# ---------------------------------------------------------------------------
-
-[tool.bandit]
-exclude_dirs = ["tests", "scripts"]
-# MEDIUM/MEDIUM catches real issues without too much noise.
-# The previous HIGH/HIGH silently skipped a broad class of findings.
-severity   = "MEDIUM"
-confidence = "MEDIUM"
-
-# ---------------------------------------------------------------------------
-# deptry
-# ---------------------------------------------------------------------------
-
-[tool.deptry]
-exclude = [
-    ".venv",
-    "build",
-    "dist",
-    "scripts",
-    "tests",
-]
+[tool.poe.tasks]
+setup.help = "Install git hooks"
+setup.cmd = "pre-commit install"
+fix.help = "Apply safe lint fixes and format"
+fix.sequence = [{ cmd = "ruff check --fix ." }, { cmd = "ruff format ." }]
+lint.cmd = "ruff check ."
+format-check.cmd = "ruff format --check ."
+types.cmd = "ty check"
+layers.cmd = "lint-imports"
+test.cmd = "pytest --cov"
+check.help = "Everything CI runs"
+check.sequence = ["lint", "format-check", "types", "layers", "test"]
+build.cmd = "uv build"
