@@ -12,7 +12,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-06T13:03:25.2944863Z"
+exclude-newer = "2026-12-06T13:11:07.1321898Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -1312,6 +1312,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pygments" },
     { name = "python-docx" },
+    { name = "requests" },
     { name = "typer" },
     { name = "youtube-transcript-api" },
     { name = "yt-dlp", extra = ["default"] },
@@ -1341,6 +1342,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.13" },
     { name = "pygments", specifier = ">=2.19" },
     { name = "python-docx", specifier = ">=1.2" },
+    { name = "requests", specifier = ">=2.34" },
     { name = "typer", specifier = ">=0.27,<1" },
     { name = "youtube-transcript-api", specifier = ">=1.2.6" },
     { name = "yt-dlp", extras = ["default"], specifier = ">=2026.12.12" },

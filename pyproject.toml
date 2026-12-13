@@ -35,6 +35,7 @@ dependencies = [
     "html2docx>=1.6",
     "latex2mathml>=3.77",
     "pygments>=2.19",
+    "requests>=2.34",
 ]
 
 [project.urls]
