@@ -2,7 +2,7 @@ name: Full Validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, 1.x]
   schedule:
     - cron: "0 0 * * 0"
   workflow_dispatch:

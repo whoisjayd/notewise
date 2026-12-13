@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: [dev, main]
+    branches: [dev, main, 1.x]
 
 permissions:
   contents: read
