@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "notewise": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "notewise==2.0.0.dev0", "notewise", "mcp"]
+    }
+  }
+}
