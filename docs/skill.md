@@ -1,7 +1,7 @@
 ---
 name: notewise
 description: Source-truth guide for helping users install, configure, operate, troubleshoot, and develop NoteWise, the YouTube-to-notes CLI using LiteLLM providers.
-license: MIT
+license: Apache-2.0
 compatibility: Python 3.11+. Works on Linux, macOS, Windows, and Docker.
 metadata:
   author: whoisjayd

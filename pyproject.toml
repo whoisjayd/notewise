@@ -4,7 +4,8 @@ version = "2.0.0.dev0"
 description = "Study notes from YouTube transcripts, written by your coding agent: MCP server, Agent Skill and CLI."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { file = "LICENSE" }
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Jaydeep Solanki", email = "contactjaydeepsolanki@gmail.com" }]
 keywords = ["mcp", "agent-skills", "youtube", "transcript", "study-notes", "quiz"]
 classifiers = [

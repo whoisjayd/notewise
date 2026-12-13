@@ -33,7 +33,7 @@ export function Footer({ stats }: { stats: RepoStats }) {
               >
                 whoisjayd
               </a>
-              . MIT License.
+              . Apache License 2.0.
             </p>
           </div>
 

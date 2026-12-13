@@ -127,7 +127,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR.
 
 ## License
 
-[MIT with Attribution](LICENSE). If you use NoteWise in a project or build on top of it, include credit and a link back to this repository.
+[Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
 
 ## Thanks
 

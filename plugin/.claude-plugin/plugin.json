@@ -9,6 +9,6 @@
   },
   "homepage": "https://notewise.click",
   "repository": "https://github.com/whoisjayd/notewise",
-  "license": "LicenseRef-MIT-with-Attribution",
+  "license": "Apache-2.0",
   "keywords": ["mcp", "agent-skills", "transcript", "study-notes", "quiz"]
 }
