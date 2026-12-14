@@ -1,136 +1,335 @@
+<!-- mcp-name: io.github.whoisjayd/notewise -->
+
 <div align="center">
 
-# 🎓 NoteWise
+<img src="docs/logo.png" alt="NoteWise logo" width="96">
 
-**Convert YouTube videos and playlists into local study notes from your terminal.**
+# NoteWise
 
-<br />
+**Study notes from videos, playlists and transcripts, written by the coding agent you already use.**
 
-<img src="https://img.shields.io/pypi/v/notewise?style=flat-square&label=version" alt="version" /> <img src="https://img.shields.io/badge/status-stable-10b981?style=flat-square" alt="stable" /> <img src="https://img.shields.io/badge/license-MIT--Attribution-10b981?style=flat-square" alt="license" /> <img src="https://img.shields.io/badge/python-3.11%20|%203.12%20|%203.13%20|%203.14-3776AB?style=flat-square&logo=python&logoColor=white" alt="python versions" /> <img src="https://img.shields.io/github/actions/workflow/status/whoisjayd/notewise/ci-main.yml?branch=main&style=flat-square&label=CI&logo=github" alt="CI" /> <img src="https://img.shields.io/badge/LiteLLM-powered-ff6b35?style=flat-square" alt="litellm" /> <a href="https://codecov.io/gh/whoisjayd/notewise" >
-<img src="https://codecov.io/gh/whoisjayd/notewise/branch/main/graph/badge.svg?token=BY08LAOBWV"/>
-</a>
-<br /><br />
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+[![MCP](https://img.shields.io/badge/MCP-stdio%20server-6E56CF.svg)](https://modelcontextprotocol.io/)
 
-[Website](https://notewise.click) · [Docs](https://notewise.click/docs) · [Install](https://notewise.click/install) · [Quickstart](https://notewise.click/docs/start/quickstart) · [Contributing](CONTRIBUTING.md)
+[Quick start](#quick-start) ·
+[Connect your agent](#connect-your-agent) ·
+[Tools and commands](#tools-and-commands) ·
+[Configuration](#configuration) ·
+[Troubleshooting](#troubleshooting)
 
 </div>
 
-## 💡 Why NoteWise?
+> [!NOTE]
+> This is **2.0, in development and not yet released**. The `notewise` package on PyPI and
+> [notewise.click/docs](https://notewise.click/docs) describe 1.x, which calls an LLM API itself.
+> 1.x lives on the [`1.x` branch](https://github.com/whoisjayd/notewise/tree/1.x).
 
-YouTube has become one of the richest learning platforms on the planet — university lectures, conference talks, technical deep-dives, language lessons, and entire courses are all freely available. But video is a passive medium. You watch, you nod, and two days later the details are gone.
+## Why NoteWise
 
-**NoteWise was built to fix that gap.**
+A coding agent can write good notes, but it cannot reliably fetch captions, stay within tool
+output limits, remember where it stopped or write files safely. NoteWise does those jobs and leaves
+the writing to your agent. It needs **no model and no API key**.
 
-The idea is simple: your time watching a video is valuable. The notes that _should_ come from it — the structured, searchable, reviewable kind — should not require an extra hour of your day. NoteWise automates that step. Point it at a YouTube URL and walk away with local Markdown study notes that are deeper and more useful than most people would write by hand.
+- **Long videos fit.** Transcripts are split by chapter into parts small enough for one tool call.
+- **Nothing is lost.** Each section is saved as soon as it is written, so work resumes after a
+  crash, a timeout or a new session.
+- **Coverage is checked.** A document is assembled only when every part has notes.
+- **Playlists are checklists.** See what is done, what is left and what failed.
+- **Timestamped headings** link back to the moment in the video.
+- **Export** to HTML, PDF or DOCX.
+- **Your own transcripts** work too: SRT, VTT, TXT or pasted text.
 
-**Where it shines:**
+Ask your agent in plain words:
 
-- 📚 **Students** catching up on lecture recordings or supplementing textbooks with YouTube explanations
-- 🧑‍💻 **Developers** staying on top of conference talks, tutorials, and technical deep-dives without watching at 3x speed
-- 🌍 **Language learners** extracting structured notes from native-language content
-- 📋 **Researchers** quickly distilling hours of talks into organized, searchable reference material
-- 🏢 **Teams** turning internal video presentations into shareable written documentation
+```text
+Make notes from <video URL>
+Turn this playlist into course notes: <playlist URL>
+Take notes from lecture.srt and give me a ten-question quiz
+Resume the playlist notes and export them to PDF
+```
 
-The output is not just a transcript summary. It is structured, hierarchical Markdown with headers, sub-topics, definitions, examples, and concepts explained in depth. Chapter-aware videos can be split into per-chapter files, and long courses can be processed into organized local notes. Everything lands in your filesystem: portable, searchable, and permanently yours.
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant A as Your agent
+    participant N as NoteWise
+    participant Y as YouTube
+    A->>N: get_video(url)
+    N->>Y: metadata and captions
+    N-->>A: title, part count, saved parts
+    loop every missing part
+        A->>N: get_transcript(part)
+        N-->>A: timestamped text
+        A->>A: write notes
+        A->>N: save_note(part)
+    end
+    A->>N: finalize_note
+    N-->>A: path to the finished document
+```
+
+NoteWise has three layers. Use whichever your agent supports.
+
+| Layer | What it is |
+| --- | --- |
+| [Agent Skill](plugin/skills/video-notes/SKILL.md) (`video-notes`) | The workflow and note style |
+| MCP server (`notewise mcp`) | The operations as typed tools over local stdio |
+| Command line (`notewise ... --json`) | The same operations for any agent with a shell |
 
 ## Quick start
 
-```bash
-uv tool install notewise
-notewise setup
-notewise process "https://youtu.be/VIDEO_ID"
-```
-
-Generated notes land in `./output` by default.
-
-Prefer another install method?
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git.
 
 ```bash
-# Try without installing
-uvx notewise --help
-
-# Standalone binary installer
-curl -fsSL https://notewise.click/install | sh
+uv tool install git+https://github.com/whoisjayd/notewise@v2
+notewise setup     # connects your coding agents
+notewise doctor    # checks the installation
 ```
 
-Windows PowerShell:
+Restart your agent and ask for notes. `scripts/install.sh` and `scripts/install.ps1` will do the
+same from PyPI once 2.0 is released; they have not yet run on a real machine.
 
-```powershell
-irm https://notewise.click/install | iex
+To see what the agent sees, read a video yourself:
+
+```console
+$ notewise video "https://www.youtube.com/watch?v=aircAruvnKk" --json
+{"schema_version": 1, "video_id": "aircAruvnKk", "title": "But what is a neural network? | Deep learning chapter 1", ... "language": "en", "part_count": 12, "saved_parts": []}
+
+$ notewise transcript aircAruvnKk --part 1
+video_id: aircAruvnKk
+language: en
+part: 1
+title: Introduction example
+start: 4.22
+end: 66.18
+text: [0:04] This is a 3.
+[0:06] It's sloppily written and rendered at an extremely low resolution of 28x28 pixels,
+[0:10] but your brain has no trouble recognizing it as a 3.
+...
+total_parts: 12
+next_part: 2
+url: https://www.youtube.com/watch?v=aircAruvnKk&t=4s
 ```
 
-See the full [installation guide](https://notewise.click/docs/start/install) for `uv`, `uvx`, `pipx`, `pip`, Docker, and standalone binaries.
+## Connect your agent
 
-## Demo
+`notewise setup` finds installed agents, shows each change and asks before making it. It copies
+the `video-notes` skill and registers the MCP server. This preview is from a temporary home, shown as `~`:
 
-<p align="center">
-  <img src="demo/notewise.gif" alt="NoteWise CLI demo" />
-</p>
+```console
+$ notewise setup --client codex --client cursor --dry-run
+codex
+  skill  add       ~/.agents/skills/video-notes
+  server add       ~/.codex/config.toml
+    Runs: codex mcp add notewise -- <path to notewise> mcp
+    Backup: ~/.codex/config.toml.notewise-backup
+cursor
+  skill  add       ~/.agents/skills/video-notes
+  server add       ~/.cursor/mcp.json
+```
 
-<p align="center">
-  <sub>Watch the full demo: <a href="demo/notewise.mp4">demo/notewise.mp4</a></sub>
-</p>
+Supported targets for `--client`: `claude-code`, `codex`, `cursor`, `copilot`, `vscode`,
+`opencode`, `antigravity`, `gemini`, `grok`, `qwen`, `devin`, `pi`, `droid`, `junie`, `zed`,
+`cline`, `kiro`, `goose`, `amp`.
 
-## Documentation
+| Option | Effect |
+| --- | --- |
+| `--dry-run` | Only show the changes |
+| `--yes` | Do not ask. With `--json`, nothing is applied without it |
+| `--remove` | Undo an earlier setup. A skills folder another installed agent reads is kept |
+| `--refresh` | Only update what is already installed |
 
-| Need                         | Go here                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| Install choices              | [Install NoteWise](https://notewise.click/docs/start/install)            |
-| First successful run         | [Quickstart](https://notewise.click/docs/start/quickstart)               |
-| Processing flags and formats | [Process videos](https://notewise.click/docs/use/process)                |
-| Provider/model setup         | [Providers](https://notewise.click/docs/config/providers)                |
-| Custom inference endpoints   | [Configuration](https://notewise.click/docs/config/configuration)        |
-| OAuth providers              | [OAuth](https://notewise.click/docs/config/oauth)                        |
-| Playlists and batches        | [Playlists & batches](https://notewise.click/docs/use/playlists-batches) |
-| Troubleshooting              | [Troubleshooting](https://notewise.click/docs/operate/troubleshooting)   |
-| CLI command reference        | [Commands](https://notewise.click/docs/operate/commands)                 |
+Running it again reports `unchanged`. A config file that already exists is copied to
+`<name>.notewise-backup` before it changes, and a skill you wrote yourself is never replaced.
 
-## Common commands
+> [!NOTE]
+> No client has been tested end to end with 2.0 yet. Please
+> [report](https://github.com/whoisjayd/notewise/issues/new/choose) what works and what does not.
+
+### By hand
+
+For another client, register the server yourself. The file and top-level key differ between
+clients, so check yours.
+
+```json
+{
+  "mcpServers": {
+    "notewise": {
+      "command": "notewise",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+If the client cannot find `notewise`, use the full path from `which notewise` (macOS, Linux) or
+`(Get-Command notewise).Source` (PowerShell). Then copy
+[`plugin/skills/video-notes`](plugin/skills/video-notes) into the client's skills folder. Without
+MCP, the skill uses the command line.
+
+## Tools and commands
+
+| MCP tool | Command | What it does |
+| --- | --- | --- |
+| `get_video` | `notewise video URL` | Details, part count and saved parts |
+| `get_transcript` | `notewise transcript VIDEO_ID --part N` | One part of the transcript |
+| `import_transcript` | `notewise import PATH --title TITLE` | Use your own transcript |
+| `save_note` | `notewise save VIDEO_ID --file PATH [--part N]` | Save a section, document or quiz |
+| `finalize_note` | `notewise finalize VIDEO_ID` | Check coverage and assemble |
+| `export_note` | `notewise export VIDEO_ID --format pdf` | Export to HTML, PDF or DOCX |
+| `open_job` | `notewise job open SOURCE...` | Start or resume a playlist or list |
+| `get_job` | `notewise job status JOB_ID` | Video statuses and the next step |
+| `mark_failed` | `notewise job fail JOB_ID VIDEO_ID --reason TEXT` | Skip a video that cannot be done |
+| | `notewise setup` | Connect your coding agents |
+| | `notewise doctor` | Check the installation |
+| | `notewise update` | Upgrade NoteWise and yt-dlp |
+| | `notewise mcp` | Run the MCP server |
+
+The MCP `import_transcript` tool also accepts pasted text. `notewise save --file -` reads standard
+input. Run `notewise COMMAND --help` for every option.
+
+### Scripting
+
+Add `--json` for machine-readable output with a `schema_version` field. A failure reports `code`,
+`message`, `hint` and `retryable`, and exits with a fixed status:
+
+| Exit | Code | Exit | Code |
+| --- | --- | --- | --- |
+| 2 | `invalid_input` | 8 | `output_exists` |
+| 3 | `not_found` | 9 | `path_unsafe` |
+| 4 | `no_captions` | 10 | `export_failed` |
+| 5 | `blocked` | 11 | `upstream` |
+| 6 | `token_required` | 12 | `state` |
+| 7 | `unavailable` | | |
+
+A usage error, such as an unknown option, also exits with 2.
+
+## Your notes
+
+This is a real run on the video above, with notes saved for two of its twelve parts, then
+`finalize --allow-gaps` and an export to all three formats:
+
+```text
+NoteWise/
+├── But what is a neural network Deep learning chapter 1.md      finished notes
+├── But what is a neural network Deep learning chapter 1.html    export
+├── But what is a neural network Deep learning chapter 1.pdf     export
+├── But what is a neural network Deep learning chapter 1.docx    export
+└── But what is a neural network Deep learning chapter 1/        one file per part
+    ├── .notewise-output.json                                    which video owns the folder
+    ├── 01_Introduction example.md
+    └── 02_Series preview.md
+```
+
+The start of the finished document. NoteWise adds the title and the timestamped headings; the text
+under them is what was saved for each part:
+
+```markdown
+# But what is a neural network? | Deep learning chapter 1
+
+## Introduction example ([0:04](https://www.youtube.com/watch?v=aircAruvnKk&t=4s))
+
+The task: recognize handwritten digits from a 28x28 pixel image. A person reads a sloppy "3"
+without effort, but writing a program that takes the pixel grid and outputs a number is
+dauntingly difficult.
+```
+
+A quiz is saved beside the notes as `<title>_quiz.md`.
+
+The output folder is `NOTEWISE_OUTPUT_DIR` if set, else `notes/` inside the Claude Code project
+(`CLAUDE_PROJECT_DIR`), else `~/NoteWise`. Saving different content over an existing section needs
+an explicit overwrite. If two videos share a title, the second name carries the video id.
+
+**PDF** is printed by an installed Edge, Chrome or Chromium. Without one you get an HTML file and a
+warning; print it from your browser.
+
+**Captions:** NoteWise uses the spoken language, preferring captions written by people over
+automatic ones. Ask for another with `--language` (or the `language` argument). It selects a
+caption track; the language your agent writes in is up to you.
+
+## Configuration
+
+Everything is optional and set with environment variables.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `NOTEWISE_OUTPUT_DIR` | Folder for notes and exports | see [Your notes](#your-notes) |
+| `NOTEWISE_HOME` | Folder for cache, job state and logs | `~/.notewise` |
+| `NOTEWISE_COOKIE_FILE` | Netscape-format cookie file for caption requests | none |
+| `NOTEWISE_PROXY` | Proxy for caption requests | none |
+| `NOTEWISE_BROWSER` | Browser executable for PDF export | auto-detected |
+| `NOTEWISE_PYPI_URL` | Package index for `update` and `doctor` version checks | `https://pypi.org/pypi` |
+
+In an MCP configuration, set them under the server's `env` key.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| `no_captions` | Import a transcript: `notewise import file.srt --title "..."` |
+| `blocked` | Wait, then retry. A cookie file or proxy may help. Or import a transcript. |
+| `token_required` | Run `notewise update` so yt-dlp is current, or import a transcript. |
+| `unavailable` | Check the link. Private and restricted videos need a cookie file with access. |
+| `output_exists` | The content differs from what is saved. Overwrite only if you mean to. |
+| Server does not start in the client | Use the full path to `notewise`; run `notewise mcp` to see errors. |
+| Anything else | Run `notewise doctor`, then see `~/.notewise/logs/notewise.log`. |
+
+`doctor` output from a temporary home, shown as `~`, with other agents' lines removed. Add
+`--offline` to skip the version lookup:
+
+```console
+$ notewise doctor
+ok    notewise: 2.0.0.dev0 on Python 3.13.13
+ok    yt-dlp: 2026.12.12
+ok    latest notewise: Up to date.
+ok    latest yt-dlp: Up to date.
+ok    JavaScript runtime: deno
+warn  SQLite: 3.50.4 has a rare WAL corruption bug; a newer Python fixes it.
+ok    PDF export: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+ok    home: ~/.notewise
+ok    output folder: ~/NoteWise
+ok    codex server: set up
+ok    cursor server: set up
+```
+
+### Update and uninstall
 
 ```bash
-notewise process "https://youtu.be/VIDEO_ID" --format md,docx --quiz
-notewise process "https://youtube.com/playlist?list=PLAYLIST_ID"
-notewise transcript "https://youtu.be/VIDEO_ID" --format json
-notewise inference list
-notewise doctor
-notewise update
+notewise update           # asks first; --check only reports
+notewise setup --remove   # take NoteWise out of your agents
+uv tool uninstall notewise
 ```
 
-`notewise update` checks the latest release and prints the right upgrade command group for standalone binary or Python package installs. Run `notewise --help` or open the [command reference](https://notewise.click/docs/operate/commands) for the full CLI surface.
+`update` upgrades NoteWise and yt-dlp with `uv tool` or pipx, whichever installed them, then
+refreshes what `setup` installed. For a pip, `uvx` or source install it prints the command for you
+to run. With `--json` it applies nothing unless you pass `--yes`. On Windows it changes nothing
+while a `notewise mcp` server is running, because the files are locked: close your agents first.
 
-## Development
+## Privacy and limits
 
-```bash
-git clone https://github.com/whoisjayd/notewise
-cd notewise
-uv sync --dev
-make test
-```
+- No API key and no telemetry. NoteWise contacts YouTube for metadata and captions. Only
+  `notewise update` and `notewise doctor` ask PyPI for newer versions (5-second timeout;
+  `doctor --offline` skips it). The MCP server never does.
+- Transcripts your agent reads are processed by that agent's model, under its provider's terms.
+- Audio and video are never downloaded or transcribed.
+- YouTube can block caption requests. NoteWise does not work around blocks.
+- YouTube's terms restrict automated access, and using cookies can put your account at risk.
 
-Website work uses Bun from `website/`:
+Details are in the [security policy](SECURITY.md).
 
-```bash
-bun install --frozen-lockfile
-bun run lint
-bunx tsc --noEmit
-bun run build
-```
+## Coming from 1.x
 
-Docs live in `docs/`. Do not run Prettier on Mintlify MDX; validate docs config with:
+2.0 is a rewrite. Your agent writes the notes, so the API keys, model settings, binaries and Docker
+image are gone. To keep the old behaviour, stay on 1.x: `uv tool install "notewise<2"`.
+NoteWise 2.0 leaves your existing files in `~/.notewise` alone.
 
-```bash
-python -m json.tool docs/docs.json
-node --check docs/umami.js
-```
+## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR.
+Bug reports, client test results and pull requests are welcome. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Thanks to the
+[projects NoteWise builds on](GRATITUDE.md).
 
 ## License
 
 [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
-
-## Thanks
-
-NoteWise is built on a great open-source ecosystem. See [GRATITUDE.md](GRATITUDE.md) for acknowledgements.
-
-Found a bug? [Open an issue](https://github.com/whoisjayd/notewise/issues/new/choose). Security concern? See [SECURITY.md](SECURITY.md).
