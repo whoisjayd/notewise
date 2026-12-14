@@ -31,7 +31,7 @@ dependencies = [
     "sqlean.py>=3.55.0; sys_platform != 'win32' or platform_machine != 'ARM64'",
     # 0.29 parses options with pydantic, whose compiled core `notewise update`
     # could then not replace on Windows.
-    "typer>=0.27,<0.29",
+    "typer>=0.29.3,<0.30",
     "yt-dlp[default]>=2026.12.12",
     "youtube-transcript-api>=1.2.6",
     "deno>=2.9.8 ; sys_platform != 'win32' or platform_machine != 'ARM64'",
@@ -58,7 +58,7 @@ Changelog = "https://github.com/whoisjayd/notewise/releases"
 notewise = "notewise.__main__:main"
 
 [build-system]
-requires = ["uv_build>=0.11.7,<0.14"]
+requires = ["uv_build>=0.13.13,<0.14"]
 build-backend = "uv_build"
 
 [dependency-groups]
