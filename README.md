@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/whoisjayd/notewise/6c9932dd9bf59ccf1b9ca735fb9f380b5b11502c/website/public/logo.svg" alt="NoteWise logo" width="96">
+<img src="https://raw.githubusercontent.com/whoisjayd/notewise/main/website/public/logo.svg" alt="NoteWise logo" width="96">
 
 # NoteWise
 
@@ -20,8 +20,8 @@
 
 <!-- When the launch video exists, put its GitHub user-attachments URL here, on a line of its own. -->
 <a href="https://notewise.click/sample/bst-notes.pdf">
-  <img src="https://raw.githubusercontent.com/whoisjayd/notewise/6c9932dd9bf59ccf1b9ca735fb9f380b5b11502c/website/public/sample/page-1.webp" alt="First page of a sample PDF: title, contents with timestamps and overview" width="48%">
-  <img src="https://raw.githubusercontent.com/whoisjayd/notewise/6c9932dd9bf59ccf1b9ca735fb9f380b5b11502c/website/public/sample/page-3.webp" alt="Third page of the sample: self-test questions with answers and a tree diagram" width="48%">
+  <img src="https://raw.githubusercontent.com/whoisjayd/notewise/main/website/public/sample/page-1.webp" alt="First page of a sample PDF: title, contents with timestamps and overview" width="48%">
+  <img src="https://raw.githubusercontent.com/whoisjayd/notewise/main/website/public/sample/page-3.webp" alt="Third page of the sample: self-test questions with answers and a tree diagram" width="48%">
 </a>
 
 <sub>Two pages of unedited output from a 19 minute lecture.</sub>
