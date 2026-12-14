@@ -25,3 +25,12 @@ def test_bundled_skill_matches_the_plugin():
         shutil.copytree(PLUGIN, BUNDLED)
 
     assert contents(BUNDLED) == contents(PLUGIN)
+
+
+def test_every_code_block_in_the_skill_is_closed():
+    # An open fence turns the rules after it into part of an example.
+    for document in BUNDLED.rglob("*.md"):
+        lines = document.read_text(encoding="utf-8").splitlines()
+        fences = [line for line in lines if line.lstrip().startswith("```")]
+
+        assert len(fences) % 2 == 0, document.name
