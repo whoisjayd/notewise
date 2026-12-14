@@ -35,7 +35,7 @@ from notewise.domain.youtube_urls import parse_reference, watch_url
 IMPORTED_LANGUAGE = "und"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)  # no slots: the MCP SDK needs the defaults
 class VideoOverview:
     """What is known about a video and how far its notes have got."""
 
@@ -50,7 +50,7 @@ class VideoOverview:
     saved_parts: tuple[int, ...]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)  # no slots: the MCP SDK needs the defaults
 class TranscriptPage:
     """One transcript part and where to go next."""
 

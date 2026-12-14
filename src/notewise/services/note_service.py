@@ -22,7 +22,7 @@ _HEADING = re.compile(r" {0,3}(#{1,6})(?=\s|$)")
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)  # no slots: the MCP SDK needs the defaults
 class SavedNote:
     """A written note. ``part`` is None for a whole document."""
 
@@ -33,7 +33,7 @@ class SavedNote:
     missing_parts: tuple[int, ...] = ()
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)  # no slots: the MCP SDK needs the defaults
 class FinalizedNote:
     """The assembled document and the parts it does not cover."""
 

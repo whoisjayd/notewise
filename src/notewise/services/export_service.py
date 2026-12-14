@@ -18,7 +18,7 @@ class ExportedFile:
     warnings: tuple[str, ...] = ()
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)  # no slots: the MCP SDK needs the defaults
 class ExportSummary:
     """The files written for one document."""
 
