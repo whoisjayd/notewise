@@ -42,14 +42,19 @@ main() {
   command -v uv >/dev/null 2>&1 || install_uv
   command -v uv >/dev/null 2>&1 || fail "uv is not on PATH; open a new shell and run this again"
 
-  remove_old_binary
+  # The 1.x link sits where uv puts the new command.
+  force=""
+  [ -d "${NOTEWISE_APP_DIR:-$HOME/.local/share/notewise}/_internal" ] && force="--force"
 
   if [ -n "${NOTEWISE_VERSION:-}" ]; then
     package="notewise==$NOTEWISE_VERSION"
   else
     package="notewise>=2"
   fi
-  uv tool install --upgrade --compile-bytecode "$package" || fail "installation failed"
+  # shellcheck disable=SC2086 # empty means no argument at all
+  uv tool install --upgrade --compile-bytecode $force "$package" || fail "installation failed"
+  # Only now: a failed install must leave 1.x working.
+  remove_old_binary
   uv tool update-shell >/dev/null 2>&1 || true
 
   say ""

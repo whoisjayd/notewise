@@ -17,11 +17,11 @@ function Install-NoteWise {
         throw "uv is not on PATH. Open a new terminal and run this again."
     }
 
-    Remove-OldNoteWise
-
     $package = if ($env:NOTEWISE_VERSION) { "notewise==$($env:NOTEWISE_VERSION)" } else { "notewise>=2" }
     uv tool install --upgrade --compile-bytecode $package
     if ($LASTEXITCODE -ne 0) { throw "Installation failed. Close any program running notewise and try again." }
+    # Only now: a failed install must leave 1.x working.
+    Remove-OldNoteWise
     uv tool update-shell | Out-Null
 
     Write-Host ""
