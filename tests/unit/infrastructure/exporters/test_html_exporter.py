@@ -232,3 +232,11 @@ def test_a_repeated_footnote_keeps_its_plain_number():
 
     assert body.count("[1]") == 2
     assert "[1:1]" not in body
+
+
+def test_code_blocks_keep_one_background_in_both_themes():
+    page = render_document("```python\nx = 1\n```\n", "T")
+
+    # After the syntax themes, so their own backgrounds do not win.
+    assert "pre.highlight { background: var(--code); }" in page
+    assert "pre code { padding: 0; background: none; }" in page

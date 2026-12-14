@@ -241,3 +241,11 @@ def test_docx_keeps_the_heading_that_follows_a_table(tmp_path):
 
     assert paragraphs == [("Heading 2", "Next"), ("Normal", "text")]
     assert document.tables[0].rows[0].cells[0].paragraphs[0].runs[0].bold
+
+
+def test_docx_shades_code_blocks_only():
+    document = Document(BytesIO(render_docx("Uses `x`.\n\n```\nx = 1\n```\n", "T")))
+
+    shaded = [p.text for p in document.paragraphs if p._p.xpath("./w:pPr/w:shd")]
+
+    assert shaded == ["x = 1"]

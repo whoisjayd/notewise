@@ -108,10 +108,12 @@ code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
 code { padding: .1em .3em; font-size: .88em; }
 pre { padding: .8em 1em; overflow-x: auto; direction: ltr; text-align: left;
   line-height: 1.4; }
-pre code { padding: 0; }
+pre code { padding: 0; background: none; }
+/* Outranks the background each syntax theme sets, which hides the block. */
+pre.highlight { background: var(--code); }
 table { border-collapse: collapse; display: block; overflow-x: auto; margin: 1.2em 0; }
 th, td { border: 1px solid var(--line); padding: .35em .7em; vertical-align: top; }
-th { background: var(--code); }
+th { background: var(--code); text-align: start; }
 .contents { margin: 1.5em 0 2.5em; font-size: .95em; }
 .contents ul { list-style: none; padding: 0; margin: 0; }
 .contents .sub { padding-inline-start: 1.5em; }

@@ -28,11 +28,23 @@ _CODE_FONT = "Consolas"
 # html2docx names a font that does not exist for code runs.
 _CONVERTER_CODE_FONT = "Mono"
 _BODY_FONT = "Cambria"
+_CODE_FILL = "F6F8FA"
 _A4 = (Mm(210), Mm(297))
 _MARGIN = Mm(20)
 # The way back from a footnote; Word has no use for it.
 _BACKLINK = re.compile(r'<a [^>]*class="footnote-backref"[^>]*>.*?</a>')
 _HEADINGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6"})
+# Schema order: these follow w:shd and, with it, w:bidi inside w:pPr.
+_AFTER_SHADING = tuple(
+    f"w:{name}"
+    for name in (  # noqa: SIM905
+        "tabs suppressAutoHyphens kinsoku wordWrap overflowPunct topLinePunct "
+        "autoSpaceDE autoSpaceDN bidi adjustRightInd snapToGrid spacing ind "
+        "contextualSpacing mirrorIndents suppressOverlap jc textDirection "
+        "textAlignment textboxTightWrap outlineLvl divId cnfStyle rPr sectPr "
+        "pPrChange"
+    ).split()
+)
 # Schema order: w:bidi must precede all of these inside w:pPr.
 _AFTER_BIDI = tuple(
     f"w:{name}"
@@ -155,6 +167,8 @@ def _polish(document: Document) -> None:
         table.style = "Table Grid"
     for paragraph in _paragraphs(document):
         _fix_runs(paragraph)
+        if _is_code_block(paragraph):
+            _shade(paragraph)
         if _is_right_to_left(paragraph.text):
             _set_right_to_left(paragraph)
 
@@ -193,6 +207,24 @@ def _fix_runs(paragraph: Paragraph) -> None:
             run.text = run.text
         if run.font.name == _CONVERTER_CODE_FONT:
             run.font.name = _CODE_FONT
+
+
+def _is_code_block(paragraph: Paragraph) -> bool:
+    """Tell a block of code from prose that merely mentions some."""
+    runs = [run for run in paragraph.runs if run.text.strip()]
+    return (
+        bool(runs)
+        and paragraph.style is not None
+        and paragraph.style.name == "Normal"
+        and all(run.font.name == _CODE_FONT for run in runs)
+    )
+
+
+def _shade(paragraph: Paragraph) -> None:
+    shading = OxmlElement("w:shd")
+    shading.set(qn("w:val"), "clear")
+    shading.set(qn("w:fill"), _CODE_FILL)
+    paragraph._p.get_or_add_pPr().insert_element_before(shading, *_AFTER_SHADING)
 
 
 def _is_right_to_left(text: str) -> bool:
