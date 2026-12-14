@@ -1,6 +1,6 @@
 [project]
 name = "notewise"
-version = "2.0.0.dev0"
+version = "2.0.0-dev.0"
 description = "Study notes from YouTube transcripts, written by your coding agent: MCP server, Agent Skill and CLI."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,6 +23,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "anyio>=4.9",
     "mcp>=2.3,<3",
     "pydantic>=2.13",
     "typer>=0.27,<1",
@@ -31,12 +32,14 @@ dependencies = [
     "deno>=2.9.8 ; sys_platform != 'win32' or platform_machine != 'ARM64'",
     "nodejs-wheel-binaries>=22 ; sys_platform == 'win32' and platform_machine == 'ARM64'",
     "markdown-it-py>=4",
+    "mdit-py-plugins>=0.5",
     "nh3>=0.3",
     "python-docx>=1.2",
     "html2docx>=1.6",
     "latex2mathml>=3.77",
     "pygments>=2.19",
     "requests>=2.34",
+    "packaging>=24",
 ]
 
 [project.urls]

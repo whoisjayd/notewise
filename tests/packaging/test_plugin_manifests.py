@@ -107,7 +107,7 @@ def test_every_pinned_requirement_in_the_plugin_uses_the_package_version():
         pin
         for path in PLUGIN.rglob("*")
         if path.suffix in {".json", ".md"}
-        for pin in re.findall(rf"{NAME}==([\w.]+)", path.read_text(encoding="utf-8"))
+        for pin in re.findall(rf"{NAME}==([\w.-]+)", path.read_text(encoding="utf-8"))
     ]
     assert pins
     assert set(pins) == {VERSION}

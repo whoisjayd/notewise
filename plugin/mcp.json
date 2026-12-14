@@ -4,7 +4,7 @@
     "notewise": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "notewise==2.0.0.dev0", "notewise", "mcp"]
+      "args": ["--from", "notewise==2.0.0-dev.0", "notewise", "mcp"]
     }
   }
 }
