@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -36,7 +37,24 @@ def test_detects_uv_tool_and_respects_a_pin(tmp_path):
     )
     pinned = detect_install(tmp_path, which, source=False)
     assert pinned.command[1:3] == ("tool", "install")
-    assert pinned.command[-1] == "notewise@latest"
+    assert pinned.command[-1].startswith("notewise>=")
+    # uv would rebuild the environment this program is running from.
+    assert pinned.runnable == (os.name != "nt")
+
+
+def test_a_minimum_version_upgrades_in_place(tmp_path):
+    # What the install scripts leave behind.
+    (tmp_path / "uv-receipt.toml").write_text(
+        '[tool]\nrequirements = [{ name = "notewise", specifier = ">=2" }]\n', "utf-8"
+    )
+
+    found = detect_install(tmp_path, which, source=False)
+
+    assert (found.command[1:3], found.runnable) == (("tool", "upgrade"), True)
+
+
+def test_a_printed_command_is_safe_to_paste():
+    assert self_update.printable(("uv", "notewise>=2")) == 'uv "notewise>=2"'
 
 
 def test_detects_pipx(tmp_path):

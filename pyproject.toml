@@ -9,7 +9,7 @@ license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Jaydeep Solanki", email = "contactjaydeepsolanki@gmail.com" }]
 keywords = ["mcp", "agent-skills", "youtube", "transcript", "study-notes", "quiz"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Intended Audience :: Education",
@@ -26,7 +26,9 @@ dependencies = [
     "anyio>=4.9",
     "mcp>=2.3,<3",
     "pydantic>=2.13",
-    "typer>=0.27,<1",
+    # 0.29 parses options with pydantic, whose compiled core `notewise update`
+    # could then not replace on Windows.
+    "typer>=0.27,<0.29",
     "yt-dlp[default]>=2026.12.12",
     "youtube-transcript-api>=1.2.6",
     "deno>=2.9.8 ; sys_platform != 'win32' or platform_machine != 'ARM64'",

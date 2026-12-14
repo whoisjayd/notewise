@@ -12,7 +12,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-07T07:40:12.024431Z"
+exclude-newer = "2026-12-07T13:46:05.5485555Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -1361,7 +1361,7 @@ requires-dist = [
     { name = "pygments", specifier = ">=2.19" },
     { name = "python-docx", specifier = ">=1.2" },
     { name = "requests", specifier = ">=2.34" },
-    { name = "typer", specifier = ">=0.27,<1" },
+    { name = "typer", specifier = ">=0.27,<0.29" },
     { name = "youtube-transcript-api", specifier = ">=1.2.6" },
     { name = "yt-dlp", extras = ["default"], specifier = ">=2026.12.12" },
 ]

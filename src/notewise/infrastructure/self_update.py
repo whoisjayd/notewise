@@ -131,7 +131,7 @@ def detect_install(
     receipt = prefix / "uv-receipt.toml"
     if receipt.is_file():
         uv = which("uv")
-        return Install(Method.UV_TOOL, _uv_command(receipt, uv or "uv"), bool(uv))
+        return _uv_install(receipt, uv)
     if (prefix / "pipx_metadata.json").is_file():
         pipx = which("pipx")
         upgrade = ("runpip", "notewise", "install", "--upgrade")
@@ -144,19 +144,39 @@ def detect_install(
     return Install(Method.PIP, (*pip, "notewise", "yt-dlp[default]"), False)
 
 
-def _uv_command(receipt: Path, uv: str) -> tuple[str, ...]:
-    """Upgrade in place, unless the install pinned a version."""
+def _uv_install(receipt: Path, uv: str | None) -> Install:
+    """Upgrade in place. A version pin has to be lifted by hand on Windows.
+
+    Lifting it makes uv rebuild the environment, which Windows refuses while
+    this program runs from it, leaving nothing installed.
+    """
+    program = uv or "uv"
+    if not _is_pinned(receipt):
+        command = (program, "tool", "upgrade", "--compile-bytecode", "notewise")
+        return Install(Method.UV_TOOL, command, bool(uv))
+    # Not "notewise@latest": that skips pre-releases and would go back to 1.x.
+    newer = f"notewise>={_installed('notewise') or '2'}"
+    command = (program, "tool", "install", "--upgrade", "--compile-bytecode", newer)
+    return Install(Method.UV_TOOL, command, bool(uv) and os.name != "nt")
+
+
+def _is_pinned(receipt: Path) -> bool:
+    """Return True when the install asked for more than a minimum version."""
     try:
-        tool = tomllib.loads(receipt.read_text(encoding="utf-8"))["tool"]
-        pinned = any(
-            item.get("name") == "notewise" and "specifier" in item
-            for item in tool["requirements"]
-        )
+        requirements = tomllib.loads(receipt.read_text(encoding="utf-8"))
+        specifiers = [
+            str(item["specifier"])
+            for item in requirements["tool"]["requirements"]
+            if item.get("name") == "notewise" and "specifier" in item
+        ]
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        pinned = False
-    if pinned:
-        return (uv, "tool", "install", "--compile-bytecode", "notewise@latest")
-    return (uv, "tool", "upgrade", "--compile-bytecode", "notewise")
+        return False
+    return any(not found.startswith(">=") or "," in found for found in specifiers)
+
+
+def printable(command: tuple[str, ...]) -> str:
+    """Join a command so that pasting it into a shell does not redirect."""
+    return " ".join(f'"{word}"' if set(word) & set("<> ") else word for word in command)
 
 
 def _from_source() -> bool:
@@ -218,7 +238,7 @@ def upgrade(install: Install, target: Release) -> str:
     raise AppError(
         ErrorCode.UPSTREAM,
         f"The upgrade failed: {failure}",
-        hint=f"Run it yourself: {' '.join(install.command)}",
+        hint=f"Run it yourself: {printable(install.command)}",
         retryable=True,
     )
 

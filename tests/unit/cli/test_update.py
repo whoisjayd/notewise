@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 
@@ -86,19 +87,32 @@ def test_offline_is_an_error_here(world):
     assert json.loads(result.stdout)["error"]["retryable"] is True
 
 
-def test_update_loads_no_compiled_extension():
+def test_update_loads_no_compiled_extension(tmp_path):
     # Windows cannot replace a loaded file; uv then leaves a broken install.
+    # The command itself runs, because parsing options can import things too.
     program = """
-import sys, notewise.cli.app, notewise.infrastructure.self_update
-loaded = [
+import atexit, sys
+from notewise.cli.app import main
+
+atexit.register(lambda: print([
     name for name, module in list(sys.modules.items())
     if str(getattr(module, "__file__", "") or "").endswith((".pyd", ".so"))
     and "site-packages" in module.__file__
-]
-print(loaded)
+]))
+sys.argv = ["notewise", "update", "--check"]
+main()
 """
+    offline = {
+        **os.environ,
+        "NOTEWISE_PYPI_URL": tmp_path.as_uri(),
+        "NOTEWISE_HOME": str(tmp_path),
+    }
     result = subprocess.run(  # noqa: S603 - our interpreter, fixed code
-        [sys.executable, "-c", program], capture_output=True, text=True, check=True
+        [sys.executable, "-c", program],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=offline,
     )
 
-    assert result.stdout.strip() == "[]"
+    assert result.stdout.splitlines()[-1] == "[]", result.stderr

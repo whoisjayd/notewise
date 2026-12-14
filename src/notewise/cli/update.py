@@ -44,7 +44,7 @@ def _update(*, check: bool, yes: bool, as_json: bool) -> None:
         "applied": False,
         "detail": "",
     }
-    command = " ".join(install.command)
+    command = self_update.printable(install.command)
     if not as_json:
         for release in found:
             newest = release.latest or "unknown"
