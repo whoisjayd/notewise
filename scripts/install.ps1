@@ -1,106 +1,53 @@
-$ErrorActionPreference = "Stop"
+# Install NoteWise with uv. Safe to run again: it upgrades.
+#
+#   NOTEWISE_VERSION   install exactly this version
 
-$apiUrl = "https://api.github.com/repos/whoisjayd/notewise/releases/latest"
-$installDir = if ($env:NOTEWISE_INSTALL_DIR) {
-    $env:NOTEWISE_INSTALL_DIR
-}
-else {
-    Join-Path $env:LOCALAPPDATA "Programs\NoteWise"
-}
+# A function, so that `irm ... | iex` leaves the session's settings alone and a
+# failure does not close the window.
+function Install-NoteWise {
+    $ErrorActionPreference = "Stop"
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$architecture = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) {
-    "X64" { "x64" }
-    "Arm64" { "arm64" }
-    default { throw "Unsupported CPU architecture." }
-}
-
-$release = Invoke-RestMethod -Uri $apiUrl -Headers @{
-    Accept = "application/vnd.github+json"
-    "User-Agent" = "NoteWise-Installer"
-}
-
-$asset = $release.assets | Where-Object {
-    $_.name -match "notewise-v.+-windows-$architecture\.zip$"
-} | Select-Object -First 1
-$checksumAsset = $release.assets | Where-Object {
-    $_.name -eq "SHA256SUMS.txt"
-} | Select-Object -First 1
-
-if (-not $asset -or -not $checksumAsset) {
-    throw "Could not resolve the Windows release assets for this architecture."
-}
-
-$tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("notewise-install-" + [guid]::NewGuid())
-New-Item -ItemType Directory -Path $tempDir | Out-Null
-
-try {
-    $archivePath = Join-Path $tempDir $asset.name
-    $checksumPath = Join-Path $tempDir $checksumAsset.name
-
-    # True in-process async downloads: both requests are in flight
-    # concurrently on .NET's thread pool, with no extra PowerShell
-    # processes/runspaces spun up (unlike Start-Job).
-    $httpClient = [System.Net.Http.HttpClient]::new()
-    try {
-        $httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("NoteWise-Installer")
-        $archiveTask = $httpClient.GetByteArrayAsync($asset.browser_download_url)
-        $checksumTask = $httpClient.GetByteArrayAsync($checksumAsset.browser_download_url)
-
-        $archiveBytes = $archiveTask.GetAwaiter().GetResult()
-        $checksumBytes = $checksumTask.GetAwaiter().GetResult()
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+        powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex"
+        if ($LASTEXITCODE -ne 0) { throw "The uv installer failed." }
+        $env:Path = "$(Join-Path $HOME '.local\bin');$env:Path"
     }
-    finally {
-        $httpClient.Dispose()
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+        throw "uv is not on PATH. Open a new terminal and run this again."
     }
 
-    # Hash the in-memory bytes directly, no extra disk read required.
-    $sha256 = [System.Security.Cryptography.SHA256]::Create()
-    try {
-        $hashBytes = $sha256.ComputeHash($archiveBytes)
-    }
-    finally {
-        $sha256.Dispose()
-    }
-    $actualChecksum = -join ($hashBytes | ForEach-Object { $_.ToString("x2") })
+    Remove-OldNoteWise
 
-    [System.IO.File]::WriteAllBytes($archivePath, $archiveBytes)
-    [System.IO.File]::WriteAllBytes($checksumPath, $checksumBytes)
+    $package = if ($env:NOTEWISE_VERSION) { "notewise==$($env:NOTEWISE_VERSION)" } else { "notewise>=2" }
+    uv tool install --upgrade --compile-bytecode $package
+    if ($LASTEXITCODE -ne 0) { throw "Installation failed. Close any program running notewise and try again." }
+    uv tool update-shell | Out-Null
 
-    $expectedChecksum = Get-Content $checksumPath |
-        Where-Object { $_ -match [regex]::Escape($asset.name) } |
-        ForEach-Object { ($_ -split "\s+")[0] } |
-        Select-Object -First 1
+    Write-Host ""
+    Write-Host "NoteWise is installed. To connect it to your coding agents, run:"
+    Write-Host "  notewise setup"
+    Write-Host "Open a new terminal first if the command is not found."
+}
 
-    if (-not $expectedChecksum -or $expectedChecksum.ToLowerInvariant() -ne $actualChecksum) {
-        throw "Checksum verification failed for $($asset.name)."
-    }
+# 1.x unpacked a standalone binary into its own folder on PATH. Left there, it
+# would hide the new command. Notes and settings in ~/.notewise are not touched.
+function Remove-OldNoteWise {
+    $directory = if ($env:NOTEWISE_INSTALL_DIR) { $env:NOTEWISE_INSTALL_DIR }
+    else { Join-Path $env:LOCALAPPDATA "Programs\NoteWise" }
 
-    $extractDir = Join-Path $tempDir "extracted"
-    # ZipFile.ExtractToDirectory skips Expand-Archive's cmdlet/progress-stream
-    # overhead, which is significant on large archives.
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [System.IO.Compression.ZipFile]::ExtractToDirectory($archivePath, $extractDir)
+    # Only a folder that is unmistakably the old bundle is deleted.
+    $isOldBundle = (Test-Path (Join-Path $directory "notewise.exe")) -and
+        (Test-Path (Join-Path $directory "_internal"))
+    if (-not $isOldBundle) { return }
 
-    # The release archive is a PyInstaller --onedir bundle: notewise.exe plus
-    # its _internal/ support files, which must stay together on disk.
-    New-Item -ItemType Directory -Path $installDir -Force | Out-Null
-    Copy-Item (Join-Path $extractDir "*") $installDir -Recurse -Force
-
+    Remove-Item -LiteralPath $directory -Recurse -Force
     $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-    $pathEntries = @()
     if ($userPath) {
-        $pathEntries = $userPath.Split(";") | Where-Object { $_ }
+        $kept = $userPath.Split(";") | Where-Object { $_ -and $_.TrimEnd("\") -ne $directory.TrimEnd("\") }
+        [Environment]::SetEnvironmentVariable("Path", ($kept -join ";"), "User")
     }
-    if ($pathEntries -notcontains $installDir) {
-        $updatedPath = if ($userPath) { "$userPath;$installDir" } else { $installDir }
-        [Environment]::SetEnvironmentVariable("Path", $updatedPath, "User")
-        $env:Path = "$env:Path;$installDir"
-    }
+    Write-Host "Removed the NoteWise 1.x binary from $directory"
+}
 
-    Write-Host "Installed NoteWise to $installDir"
-    Write-Host "Run: notewise version"
-    Write-Host "Open a new terminal if ``notewise`` is not immediately available."
-}
-finally {
-    Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue
-}
+Install-NoteWise
