@@ -9,7 +9,12 @@ from notewise.domain.models import ItemStatus, Job, JobItem, NoteKind, VideoInfo
 from notewise.domain.youtube_urls import parse_reference, playlist_url, watch_url
 
 
-@dataclass(frozen=True, slots=True)
+# Keeps one page of items well under what clients truncate.
+ITEMS_PER_PAGE = 50
+_MAX_REASON = 500
+
+
+@dataclass(frozen=True)  # no slots: the MCP SDK needs the defaults
 class JobOverview:
     """A job as it stands on disk, with the next step."""
 
@@ -24,6 +29,7 @@ class JobOverview:
     failed: int
     next_video_id: str | None
     next_action: str
+    next_cursor: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,8 +73,34 @@ class PlaylistService:
             self._repository.save_job(job)
         return self._refresh(job)
 
-    def get_job(self, job_id: str) -> JobOverview:
-        """Return the job with statuses taken from the saved notes."""
+    def get_job(self, job_id: str, cursor: int = 0) -> JobOverview:
+        """Return the job with statuses taken from the saved notes.
+
+        Counts cover every item; ``items`` is the page starting at ``cursor``.
+        """
+        job = self._load(job_id)
+        if not 0 <= cursor < max(len(job.items), 1):
+            raise AppError(
+                ErrorCode.INVALID_INPUT,
+                f"There is no item {cursor}.",
+                hint="Pass next_cursor from the previous result, or omit cursor.",
+            )
+        return self._refresh(job, cursor)
+
+    def mark_failed(self, job_id: str, video_id: str, reason: str) -> JobOverview:
+        """Record that a video cannot be done, so the job moves past it."""
+        job = self._load(job_id)
+        if all(item.video_id != video_id for item in job.items):
+            raise AppError(
+                ErrorCode.NOT_FOUND,
+                f"The job has no video {video_id}.",
+                hint="Call get_job to list its videos.",
+            )
+        error = " ".join(reason.split())[:_MAX_REASON]
+        self._repository.set_item_status(job_id, video_id, ItemStatus.FAILED, error)
+        return self._refresh(self._load(job_id))
+
+    def _load(self, job_id: str) -> Job:
         job = self._repository.load_job(job_id)
         if job is None:
             raise AppError(
@@ -76,7 +108,7 @@ class PlaylistService:
                 f"Unknown job: {job_id}",
                 hint="Call open_job with the playlist or video URLs.",
             )
-        return self._refresh(job)
+        return job
 
     def _listing(self, source: str) -> _Listing:
         lines = [line.strip() for line in source.splitlines() if line.strip()]
@@ -117,18 +149,19 @@ class PlaylistService:
         source = "\n".join(map(watch_url, videos))
         return _Listing(source, f"{len(videos)} videos", videos)
 
-    def _refresh(self, job: Job) -> JobOverview:
+    def _refresh(self, job: Job, cursor: int = 0) -> JobOverview:
         items = tuple(self._refresh_item(job.job_id, item) for item in job.items)
         counts = {
             status: sum(item.status is status for item in items)
             for status in ItemStatus
         }
         next_item = _next_item(items)
+        end = cursor + ITEMS_PER_PAGE
         return JobOverview(
             job_id=job.job_id,
             source=job.source,
             title=job.title,
-            items=items,
+            items=items[cursor:end],
             total=len(items),
             pending=counts[ItemStatus.PENDING],
             in_progress=counts[ItemStatus.IN_PROGRESS],
@@ -136,6 +169,7 @@ class PlaylistService:
             failed=counts[ItemStatus.FAILED],
             next_video_id=next_item.video_id if next_item else None,
             next_action=_next_action(next_item, counts[ItemStatus.FAILED]),
+            next_cursor=end if end < len(items) else None,
         )
 
     def _refresh_item(self, job_id: str, item: JobItem) -> JobItem:

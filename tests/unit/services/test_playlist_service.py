@@ -108,3 +108,45 @@ def test_unknown_job(service):
         service.get_job("job-missing")
 
     assert "open_job" in error.value.hint
+
+
+def test_mark_failed_moves_the_job_on(service):
+    job_id = service.open_job(f"{FIRST}\n{SECOND}").job_id
+
+    job = service.mark_failed(job_id, FIRST, "no_captions:\n none")
+
+    assert statuses(job) == [ItemStatus.FAILED, ItemStatus.PENDING]
+    assert job.items[0].error == "no_captions: none"
+    assert (job.failed, job.next_video_id) == (1, SECOND)
+    assert statuses(service.get_job(job_id))[0] is ItemStatus.FAILED
+
+
+@pytest.mark.parametrize(("job", "video"), [("job-none", FIRST), (None, "x" * 11)])
+def test_mark_failed_rejects_unknown(service, job, video):
+    job_id = service.open_job(FIRST).job_id
+
+    with pytest.raises(AppError) as caught:
+        service.mark_failed(job or job_id, video, "why")
+
+    assert caught.value.code is ErrorCode.NOT_FOUND
+
+
+def test_get_job_pages_items_and_counts_all(service, provider):
+    entries = tuple(PlaylistEntry(f"video{n:06d}", str(n)) for n in range(120))
+    provider.playlist = Playlist("PL0123456789AB", "Long", entries)
+
+    first = service.open_job(PLAYLIST)
+    last = service.get_job(first.job_id, 100)
+
+    assert (len(first.items), first.next_cursor, first.total) == (50, 50, 120)
+    assert (len(last.items), last.next_cursor, last.pending) == (20, None, 120)
+
+
+@pytest.mark.parametrize("cursor", [-1, 1])
+def test_get_job_rejects_a_bad_cursor(service, cursor):
+    job_id = service.open_job(FIRST).job_id
+
+    with pytest.raises(AppError) as caught:
+        service.get_job(job_id, cursor)
+
+    assert caught.value.code is ErrorCode.INVALID_INPUT
