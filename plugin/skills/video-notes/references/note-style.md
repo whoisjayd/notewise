@@ -1,69 +1,90 @@
 # Note style
 
-The reader must be able to rely on the notes without watching the video or reading the transcript.
+Write a chapter of a good textbook that could be printed and read as it is. The test: someone who never saw the video, and has only these notes, can explain the
+idea, use it and answer questions about it. A shorter retelling in the original order fails that test.
 
-## Coverage
+Be as detailed as the material allows and highly structured. Both are requirements, not style
+preferences: a short or shapeless chapter has failed even if every sentence in it is right.
 
-- Include every concept, definition, step, workflow, example, formula, command, code snippet,
-  comparison, caveat, warning and practical tip in the part.
-- Do not compress useful detail into a vague summary. Notes that are much shorter than the material
-  warrants are a defect.
-- For each concept, give what it is, why it matters, how it works, when to use it and common
-  mistakes, as far as the material provides them.
-- Say what each example demonstrates.
-- Define a term the reader needs, when the material uses it without defining it. Do not add claims,
-  examples or results that the material does not contain and present them as part of it.
-- Keep the teaching order.
+## The template
 
-## Code and commands
+Every set of notes has this shape, in this order. Do not add, drop or reorder the fixed sections.
+NoteWise checks the shape when the finished chapter is saved and names what is missing.
 
-- Keep code and commands exact. Captions often mangle symbols and names: repair an obvious
-  mishearing, and write clean code with the same meaning. If you cannot tell what was meant, say
-  what the code does in prose instead of guessing syntax.
-- Open and close every code fence at column 0, never indented inside a list item. Name the language
-  on the opening fence.
+```markdown
+# Title                          added by finalize_note; keep it
+
+## Overview                      the question the chapter answers, and why it matters
+### After this chapter you can   three to six abilities, as a list
+### Before you start             what to know already, with Background sidebars
+
+## <Name of the first idea>      one `##` per major idea, at least one
+### <Step or aspect>             as many as the idea needs
+### Check yourself
+
+Every idea section ends with exactly this shape. A reader must be able to answer from the body of
+the chapter, never from a footnote alone:
+
+```markdown
+### Check yourself
+
+1. A question that needs reasoning or applying, not recall of a phrase.
+2. Another.
+
+**Answers**
+
+1. The answer with one line of reasoning.
+2. ...
+```
+
+Three to five questions. Every answer must follow from the notes.
 
 ## Voice
 
-- State facts directly. Never mention the transcript, captions, speaker, presenter, video, lecture
-  or segment as a source. Write "A closure keeps its defining scope", not "The speaker explains
-  that a closure keeps its defining scope".
-- No preamble, apology, filler, generic introduction, generic conclusion or closing offer.
+- State facts directly. Outside footnotes, never write "the speaker", "this video", "this part" or
+  "as we saw in the lecture".
+- Nothing about how the notes were made: no tool names, search or verification logs, change lists,
+  status notes or remarks to the user. Those belong in your chat reply.
+- No preamble, filler, hype, generic conclusion or closing offer. Do not say something is important;
+  show why.
 
 ## Structure
 
-- `finalize_note` adds the document title (`#`) and one `##` heading per part, named after the
-  chapter or video. Do not write either yourself or repeat the part title.
-- Inside a part, use real Markdown headings starting at `###` to name topics.
-- Add a heading only when it helps navigation, not for each sentence, example or small point.
-  Prefer paragraphs, bullets and numbered steps under a few meaningful sections.
-- No marketing words in headings ("Ultimate", "Deep Dive", "Mastering").
-- No chunk labels ("Part 2", "Continued").
-- Use tables where they make a comparison clearer. No HTML. No table of contents.
+Transcript parts are only how the material is fetched and saved. The chapter follows the ideas.
+
+- `finalize_note` adds the document title (`#`). Write it in no part.
+- While drafting, start every part with your own heading: `##` for a new section, `###` to continue
+  the section the previous part ended in. A part without a leading heading gets the raw part title,
+  which is rarely a good one. The first part starts with the Overview; the last part ends with
+  Summary and Key terms.
+- Name sections for ideas ("Why search takes log n steps"), never for time or order. No chunk
+  labels, marketing words, HTML or hand-written table of contents; exports add contents.
+- A part that only repeats or barely starts an idea: fold it into the neighbouring section and save
+  it as `<!-- covered in "Section name" -->`. It then adds nothing to the document.
+- Number footnotes within each part from `[^1]`, each defined in that part. `finalize_note`
+  renumbers them and lists a repeated source once.
 
 ## Parts
 
-Each part is saved alone and joined later. Do not repeat what an earlier part already covered. If a
-part ends in the middle of a topic, stop there without inventing a conclusion, and continue it in
-the next part without reintroducing it.
+Each part is saved alone and joined later. Do not repeat what an earlier part taught; name it.
+Introduce a term once, where it is first needed.
 
 ## Language
 
-Write in the language the user asked for. If they did not say, write in the language of their
-request, even when the captions are in another language. Keep code, commands, identifiers and
-product names as they are.
+Write in the language the user asked for, else the language of their request, even when the captions
+differ. Translate the labels above. Keep code, commands, identifiers and product names.
 
 ## Timestamp links
 
-Each transcript line starts with a marker such as `[12:34]` or `[1:02:03]`. NoteWise links each part
-heading to its start. End each of your `###` headings with a link to the moment its topic starts:
+Each transcript line starts with a marker such as `[12:34]` or `[1:02:03]`. End each topic
+heading with a link to the moment it starts:
 
 ```markdown
 ### Gradient descent ([12:34](https://www.youtube.com/watch?v=VIDEO_ID&t=754s))
 ```
 
-- Take the time from a marker in the text returned by `get_transcript`. Never estimate, round or
-  make one up.
+- Take the time from a marker in the `get_transcript` text. Never estimate or make one up.
 - `t` is in seconds: `12:34` is 754, `1:02:03` is 3723.
-- Use the video URL from the tool results. If there are no markers, or no video URL (an imported
-  file), write the headings without links.
+- Use the video URL from the tool results. With no markers or no URL (an imported file), write no
+  links.
+- "Check yourself", "Summary" and added material carry no link.
