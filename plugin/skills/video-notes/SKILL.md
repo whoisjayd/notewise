@@ -12,7 +12,8 @@ notes and quizzes. No separate model or API key is involved.
 ## Choose the interface
 
 Use the NoteWise MCP tools when they are available: `get_video`, `get_transcript`,
-`import_transcript`, `save_note`, `finalize_note`, `export_note`, `open_job`, `get_job`. Your client
+`import_transcript`, `save_note`, `finalize_note`, `export_note`, `open_job`, `get_job`,
+`mark_failed`. Your client
 may prefix these names (for example `mcp__plugin_notewise_notewise__get_video`).
 
 If the tools are absent, read [references/cli.md](references/cli.md) and run the same operations

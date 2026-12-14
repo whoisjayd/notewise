@@ -11,7 +11,8 @@ Use these commands when the MCP tools are absent. Each mirrors one tool. Always 
 | `finalize_note` | `notewise finalize VIDEO_ID [--allow-gaps] --json` |
 | `export_note` | `notewise export VIDEO_ID --format pdf [--format docx] [--kind notes\|quiz] --json` |
 | `open_job` | `notewise job open SOURCE --json` |
-| `get_job` | `notewise job status JOB_ID --json` |
+| `get_job` | `notewise job status JOB_ID [--cursor N] --json` |
+| `mark_failed` | `notewise job fail JOB_ID VIDEO_ID --reason TEXT --json` |
 
 If `notewise` is not on the PATH but `uvx` is, replace `notewise` with
 `uvx --from notewise==2.0.0.dev0 notewise`. If neither exists, tell the user NoteWise is not
