@@ -14,7 +14,6 @@ class Settings:
     output_dir: Path
     cookie_file: Path | None = None
     proxy: str | None = None
-    language: str | None = None
 
 
 def load_settings(
@@ -35,7 +34,6 @@ def load_settings(
         output_dir=_output_dir(values, project_dir),
         cookie_file=cookie_file,
         proxy=values.get("NOTEWISE_PROXY") or None,
-        language=values.get("NOTEWISE_LANGUAGE") or None,
     )
 
 

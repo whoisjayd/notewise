@@ -9,7 +9,7 @@ def test_defaults():
 
     assert settings.home == Path.home() / ".notewise"
     assert settings.output_dir == Path.home() / "NoteWise"
-    assert (settings.cookie_file, settings.proxy, settings.language) == (None,) * 3
+    assert (settings.cookie_file, settings.proxy) == (None, None)
 
 
 def test_variables(tmp_path):
@@ -19,7 +19,6 @@ def test_variables(tmp_path):
             "NOTEWISE_OUTPUT_DIR": str(tmp_path / "out"),
             "NOTEWISE_COOKIE_FILE": "~/cookies.txt",
             "NOTEWISE_PROXY": "http://proxy:1",
-            "NOTEWISE_LANGUAGE": "de",
             "CLAUDE_PROJECT_DIR": str(tmp_path),
         }
     )
@@ -28,7 +27,6 @@ def test_variables(tmp_path):
     assert settings.output_dir == tmp_path / "out"
     assert settings.cookie_file == Path.home() / "cookies.txt"
     assert settings.proxy == "http://proxy:1"
-    assert settings.language == "de"
 
 
 def test_project_folder(tmp_path):
