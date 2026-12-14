@@ -14,7 +14,7 @@ Use these commands when the MCP tools are absent. Each mirrors one tool. Always 
 | `get_job` | `notewise job status JOB_ID [--cursor N] --json` |
 | `mark_failed` | `notewise job fail JOB_ID VIDEO_ID --reason TEXT --json` |
 
-If `notewise` is not on the PATH but `uvx` is, replace `notewise` with `uvx --from notewise==2.0.0-dev.0 notewise`. If neither exists, tell the user NoteWise is not <!-- x-release-please-version --> installed; do not install it without asking.
+If `notewise` is not on the PATH but `uvx` is, replace `notewise` with `uvx --from notewise==2.0.0 notewise`. If neither exists, tell the user NoteWise is not <!-- x-release-please-version --> installed; do not install it without asking.
 
 - To save, write the Markdown to a temporary file with your file tool and pass it with `--file`. Do not put Markdown on the command line.
 - To import pasted text, write it to a temporary `.txt` file and import that path.

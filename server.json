@@ -8,13 +8,13 @@
     "url": "https://github.com/whoisjayd/notewise",
     "source": "github"
   },
-  "version": "2.0.0-dev.0",
+  "version": "2.0.0",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "notewise",
-      "version": "2.0.0-dev.0",
+      "version": "2.0.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
