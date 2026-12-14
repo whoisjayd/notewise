@@ -7,6 +7,10 @@ updates:
     cooldown:
       default-days: 7
       exclude: ["yt-dlp", "yt-dlp-ejs"]
+    # 0.29 loads a compiled library, which stops "notewise update" on Windows.
+    ignore:
+      - dependency-name: typer
+        versions: [">=0.29"]
     commit-message:
       prefix: build
     groups:
