@@ -1,0 +1,92 @@
+---
+title: "Playlists"
+description: "A NoteWise job is a saved checklist for a playlist or several videos: open it, follow the next action, skip failed videos, page results and resume."
+---
+
+A job is a saved checklist of videos that your agent works through; nothing runs in the background, so you can stop and continue later.
+
+## Setup
+
+<Tabs>
+  <Tab title="Ask your agent">
+    ```text
+    Make notes for every video in <playlist URL>
+    ```
+  </Tab>
+  <Tab title="Command line">
+    ```bash
+    # A playlist
+    notewise job open "<playlist URL>" --json
+
+    # Several videos
+    notewise job open https://www.youtube.com/watch?v=emrHcqEvXpw https://www.youtube.com/watch?v=prCwfSiWuq0 --json
+    ```
+
+  </Tab>
+</Tabs>
+
+The second command, run after notes for the first video already existed, returned:
+
+```json
+{
+  "schema_version": 1,
+  "job_id": "job-15d0fea99413",
+  "title": "2 videos",
+  "items": [
+    {
+      "video_id": "emrHcqEvXpw",
+      "title": "9.1 Uniform Circular Motion",
+      "status": "done",
+      "error": ""
+    },
+    { "video_id": "prCwfSiWuq0", "title": "prCwfSiWuq0", "status": "pending", "error": "" }
+  ],
+  "total": 2,
+  "pending": 1,
+  "done": 1,
+  "next_video_id": "prCwfSiWuq0",
+  "next_action": "Start prCwfSiWuq0: call get_video with https://www.youtube.com/watch?v=prCwfSiWuq0, save a section for each part, then call finalize_note.",
+  "next_cursor": null
+}
+```
+
+Some fields are left out. A video in a list you typed shows its id as title until it has been looked up.
+
+Opening the same source again returns the same job and adds videos that joined the playlist since.
+
+## Status
+
+The agent does `next_video_id`, then asks for the job again. A started video comes before a new one.
+
+| Status        | Meaning                             |
+| ------------- | ----------------------------------- |
+| `pending`     | Nothing saved                       |
+| `in_progress` | At least one section saved          |
+| `done`        | The final document exists           |
+| `failed`      | Marked as impossible, with a reason |
+
+Statuses come from the files on disk, except `failed`, which stays until a final document exists.
+
+## Skip
+
+A private video, or one without captions, is marked so the job moves past it:
+
+```bash
+notewise job fail job-15d0fea99413 prCwfSiWuq0 --reason "Skipped for now" --json
+```
+
+The result shows `"status": "failed"` for that video, `"failed": 1` and `"next_action": "No videos are left to try; 1 failed."`.
+
+## Paging
+
+`items` comes in pages of 50, and the counts cover the whole job. Pass `next_cursor` back for the next page:
+
+```bash
+notewise job status job-15d0fea99413 --cursor 50 --json
+```
+
+## Problems
+
+- **`blocked`**: stop. More requests make the block last longer. The job keeps its progress.
+- **A very large playlist**: the skill has the agent state the size and ask before starting more than five videos.
+- **Lost job id**: open the same source again.

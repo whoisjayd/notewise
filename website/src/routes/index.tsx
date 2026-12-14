@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { HomePage } from "@/components/HomePage";
-import { getRepoStats } from "@/server/repo.functions";
+import { SITE_URL } from "@/lib/siteMeta";
 
 export const Route = createFileRoute("/")({
+  head: () => ({ links: [{ rel: "canonical", href: SITE_URL }] }),
   component: HomePage,
-  loader: () => getRepoStats(),
-  staleTime: 1000 * 60 * 5,
 });

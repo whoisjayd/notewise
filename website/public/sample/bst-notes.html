@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title dir="auto">Data structures: Binary Search Tree</title>
+<style>
+:root { color-scheme: light dark; --fg: #1f2328; --bg: #fff; --muted: #59636e;
+  --line: #d1d9e0; --code: #f6f8fa; --link: #0a57b0; }
+body { margin: 0 auto; padding: 3rem 1.25rem; max-width: 42rem; color: var(--fg);
+  background: var(--bg); line-height: 1.6; overflow-wrap: break-word;
+  font-family: Charter, "Bitstream Charter", Cambria, Georgia, "Noto Serif", serif; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin: 1.8em 0 .6em;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+h1 { font-size: 2em; margin-top: 0; padding-bottom: .4em;
+  border-bottom: 2px solid var(--fg); }
+h2 { font-size: 1.45em; border-bottom: 1px solid var(--line); padding-bottom: .25em; }
+h3 { font-size: 1.15em; }
+p { margin: .7em 0; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h2 a, h3 a { font-weight: 400; font-size: .75em; color: var(--muted); }
+ul, ol { padding-inline: 1.6em; }
+li { margin: .25em 0; }
+blockquote { margin: 1.2em 0; padding: .1em 1em; background: var(--code);
+  border-inline-start: .25em solid var(--line); }
+code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  background: var(--code); border-radius: 4px; }
+code { padding: .1em .3em; font-size: .88em; }
+pre { padding: .8em 1em; overflow-x: auto; direction: ltr; text-align: left;
+  line-height: 1.4; }
+pre code { padding: 0; background: none; }
+/* Outranks the background each syntax theme sets, which hides the block. */
+pre.highlight { background: var(--code); }
+table { border-collapse: collapse; display: block; overflow-x: auto; margin: 1.2em 0; }
+th, td { border: 1px solid var(--line); padding: .35em .7em; vertical-align: top; }
+th { background: var(--code); text-align: start; }
+.contents { margin: 1.5em 0 2.5em; font-size: .95em; }
+.contents ul { list-style: none; padding: 0; margin: 0; }
+.contents .sub { padding-inline-start: 1.5em; }
+.contents li { margin: .1em 0; }
+sup { font-size: .72em; line-height: 0; }
+.footnotes { font-size: .85em; color: var(--muted); }
+.footnotes p { margin: .2em 0; }
+.footnote-backref { display: none; }
+math { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math; }
+.math { overflow-x: auto; text-align: center; margin: 1em 0; }
+@page { size: A4; margin: 20mm 20mm 22mm;
+  @bottom-center { content: counter(page); font: 9pt system-ui, sans-serif;
+    color: #59636e; } }
+@media print {
+  body { max-width: none; padding: 0; font-size: 10.5pt; line-height: 1.5; }
+  pre { white-space: pre-wrap; font-size: 9pt; }
+  .math { overflow: visible; }
+  table { display: table; width: 100%; font-size: 9.5pt; }
+  thead { display: table-header-group; }
+  h1, h2, h3, h4 { break-after: avoid; break-inside: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  pre, table, tr, blockquote, .math { break-inside: avoid; }
+  p:has(> strong:only-child) { break-after: avoid; }
+}
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f8f8f8; }
+.highlight .c { color: #3D7B7B; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #008000; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #9C6500 } /* Comment.Preproc */
+.highlight .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #E40000 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #008400 } /* Generic.Inserted */
+.highlight .go { color: #717171 } /* Generic.Output */
+.highlight .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #008000 } /* Keyword.Pseudo */
+.highlight .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #B00040 } /* Keyword.Type */
+.highlight .m { color: #666 } /* Literal.Number */
+.highlight .s { color: #BA2121 } /* Literal.String */
+.highlight .na { color: #687822 } /* Name.Attribute */
+.highlight .nb { color: #008000 } /* Name.Builtin */
+.highlight .nc { color: #00F; font-weight: bold } /* Name.Class */
+.highlight .no { color: #800 } /* Name.Constant */
+.highlight .nd { color: #A2F } /* Name.Decorator */
+.highlight .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.highlight .nf { color: #00F } /* Name.Function */
+.highlight .nl { color: #767600 } /* Name.Label */
+.highlight .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #19177C } /* Name.Variable */
+.highlight .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #666 } /* Literal.Number.Bin */
+.highlight .mf { color: #666 } /* Literal.Number.Float */
+.highlight .mh { color: #666 } /* Literal.Number.Hex */
+.highlight .mi { color: #666 } /* Literal.Number.Integer */
+.highlight .mo { color: #666 } /* Literal.Number.Oct */
+.highlight .sa { color: #BA2121 } /* Literal.String.Affix */
+.highlight .sb { color: #BA2121 } /* Literal.String.Backtick */
+.highlight .sc { color: #BA2121 } /* Literal.String.Char */
+.highlight .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.highlight .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #BA2121 } /* Literal.String.Double */
+.highlight .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.highlight .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.highlight .sx { color: #008000 } /* Literal.String.Other */
+.highlight .sr { color: #A45A77 } /* Literal.String.Regex */
+.highlight .s1 { color: #BA2121 } /* Literal.String.Single */
+.highlight .ss { color: #19177C } /* Literal.String.Symbol */
+.highlight .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #00F } /* Name.Function.Magic */
+.highlight .vc { color: #19177C } /* Name.Variable.Class */
+.highlight .vg { color: #19177C } /* Name.Variable.Global */
+.highlight .vi { color: #19177C } /* Name.Variable.Instance */
+.highlight .vm { color: #19177C } /* Name.Variable.Magic */
+.highlight .il { color: #666 } /* Literal.Number.Integer.Long */
+@media screen and (prefers-color-scheme: dark) {
+:root { --fg: #e6edf3; --bg: #0d1117; --muted: #9198a1; --line: #3d444d;
+  --code: #161b22; --link: #4493f8; }
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #6e7681 }
+.highlight { background: #0d1117; color: #E6EDF3 }
+.highlight .c { color: #8B949E; font-style: italic } /* Comment */
+.highlight .err { color: #F85149 } /* Error */
+.highlight .esc { color: #E6EDF3 } /* Escape */
+.highlight .g { color: #E6EDF3 } /* Generic */
+.highlight .k { color: #FF7B72 } /* Keyword */
+.highlight .l { color: #A5D6FF } /* Literal */
+.highlight .n { color: #E6EDF3 } /* Name */
+.highlight .o { color: #FF7B72; font-weight: bold } /* Operator */
+.highlight .x { color: #E6EDF3 } /* Other */
+.highlight .p { color: #E6EDF3 } /* Punctuation */
+.highlight .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+.highlight .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+.highlight .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+.highlight .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+.highlight .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #FFA198 } /* Generic.Error */
+.highlight .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+.highlight .go { color: #8B949E } /* Generic.Output */
+.highlight .gp { color: #8B949E } /* Generic.Prompt */
+.highlight .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #79C0FF } /* Generic.Subheading */
+.highlight .gt { color: #FF7B72 } /* Generic.Traceback */
+.highlight .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+.highlight .kc { color: #79C0FF } /* Keyword.Constant */
+.highlight .kd { color: #FF7B72 } /* Keyword.Declaration */
+.highlight .kn { color: #FF7B72 } /* Keyword.Namespace */
+.highlight .kp { color: #79C0FF } /* Keyword.Pseudo */
+.highlight .kr { color: #FF7B72 } /* Keyword.Reserved */
+.highlight .kt { color: #FF7B72 } /* Keyword.Type */
+.highlight .ld { color: #79C0FF } /* Literal.Date */
+.highlight .m { color: #A5D6FF } /* Literal.Number */
+.highlight .s { color: #A5D6FF } /* Literal.String */
+.highlight .na { color: #E6EDF3 } /* Name.Attribute */
+.highlight .nb { color: #E6EDF3 } /* Name.Builtin */
+.highlight .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+.highlight .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+.highlight .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #FFA657 } /* Name.Entity */
+.highlight .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+.highlight .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+.highlight .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #FF7B72 } /* Name.Namespace */
+.highlight .nx { color: #E6EDF3 } /* Name.Other */
+.highlight .py { color: #79C0FF } /* Name.Property */
+.highlight .nt { color: #7EE787 } /* Name.Tag */
+.highlight .nv { color: #79C0FF } /* Name.Variable */
+.highlight .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+.highlight .pm { color: #E6EDF3 } /* Punctuation.Marker */
+.highlight .w { color: #6E7681 } /* Text.Whitespace */
+.highlight .mb { color: #A5D6FF } /* Literal.Number.Bin */
+.highlight .mf { color: #A5D6FF } /* Literal.Number.Float */
+.highlight .mh { color: #A5D6FF } /* Literal.Number.Hex */
+.highlight .mi { color: #A5D6FF } /* Literal.Number.Integer */
+.highlight .mo { color: #A5D6FF } /* Literal.Number.Oct */
+.highlight .sa { color: #79C0FF } /* Literal.String.Affix */
+.highlight .sb { color: #A5D6FF } /* Literal.String.Backtick */
+.highlight .sc { color: #A5D6FF } /* Literal.String.Char */
+.highlight .dl { color: #79C0FF } /* Literal.String.Delimiter */
+.highlight .sd { color: #A5D6FF } /* Literal.String.Doc */
+.highlight .s2 { color: #A5D6FF } /* Literal.String.Double */
+.highlight .se { color: #79C0FF } /* Literal.String.Escape */
+.highlight .sh { color: #79C0FF } /* Literal.String.Heredoc */
+.highlight .si { color: #A5D6FF } /* Literal.String.Interpol */
+.highlight .sx { color: #A5D6FF } /* Literal.String.Other */
+.highlight .sr { color: #79C0FF } /* Literal.String.Regex */
+.highlight .s1 { color: #A5D6FF } /* Literal.String.Single */
+.highlight .ss { color: #A5D6FF } /* Literal.String.Symbol */
+.highlight .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+.highlight .vc { color: #79C0FF } /* Name.Variable.Class */
+.highlight .vg { color: #79C0FF } /* Name.Variable.Global */
+.highlight .vi { color: #79C0FF } /* Name.Variable.Instance */
+.highlight .vm { color: #79C0FF } /* Name.Variable.Magic */
+.highlight .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+}</style>
+</head>
+<body>
+<main>
+<h1 dir="auto">Data structures: Binary Search Tree</h1>
+<div class="contents">
+<ul>
+<li class="top" dir="auto"><a href="#h-1">Overview</a></li>
+<li class="sub" dir="auto"><a href="#h-2">After this chapter you can</a></li>
+<li class="sub" dir="auto"><a href="#h-3">Before you start</a></li>
+<li class="top" dir="auto"><a href="#h-4">Why arrays and lists are not enough 1:09</a></li>
+<li class="sub" dir="auto"><a href="#h-5">Unsorted arrays and linked lists</a></li>
+<li class="sub" dir="auto"><a href="#h-6">Why linear search is too slow 4:51</a></li>
+<li class="sub" dir="auto"><a href="#h-7">Binary search in a sorted array 5:57</a></li>
+<li class="sub" dir="auto"><a href="#h-8">The catch: keeping the array sorted 6:56</a></li>
+<li class="top" dir="auto"><a href="#h-10">The binary search tree 9:39</a></li>
+<li class="sub" dir="auto"><a href="#h-11">The ordering rule</a></li>
+<li class="sub" dir="auto"><a href="#h-12">Searching the tree 14:08</a></li>
+<li class="top" dir="auto"><a href="#h-14">Shape decides speed 15:54</a></li>
+<li class="sub" dir="auto"><a href="#h-15">Balanced trees</a></li>
+<li class="sub" dir="auto"><a href="#h-16">The degenerate case</a></li>
+<li class="sub" dir="auto"><a href="#h-17">What to expect in practice</a></li>
+<li class="top" dir="auto"><a href="#h-19">Changing the tree 17:55</a></li>
+<li class="sub" dir="auto"><a href="#h-20">Inserting a value</a></li>
+<li class="sub" dir="auto"><a href="#h-21">Why no record moves</a></li>
+<li class="sub" dir="auto"><a href="#h-22">Removing a value 18:50</a></li>
+<li class="top" dir="auto"><a href="#h-24">Summary</a></li>
+<li class="top" dir="auto"><a href="#h-25">Key terms</a></li>
+</ul>
+</div>
+<h2 dir="auto" id="h-1">Overview</h2>
+<p dir="auto">How can a collection of records be searched quickly and still be changed cheaply? A sorted array searches fast but is slow to update, and a linked list is slow to search. A <strong>binary search tree</strong> (BST) is a structure that aims to do both well.<sup class="footnote-ref"><a href="#fn1" id="fnref1" rel="noopener noreferrer">[1]</a></sup></p>
+<h3 dir="auto" id="h-2">After this chapter you can</h3>
+<ul>
+<li dir="auto">compare arrays, linked lists and binary search trees on search, insertion and removal;</li>
+<li dir="auto">state the rule that makes a binary tree a binary search tree, and check it;</li>
+<li dir="auto">search, insert and remove values, by hand and in code;</li>
+<li dir="auto">explain why the shape of the tree decides its speed.</li>
+</ul>
+<h3 dir="auto" id="h-3">Before you start</h3>
+<p dir="auto">You should know arrays, linked lists, and what a node and a pointer are.</p>
+<blockquote>
+<p dir="auto"><strong>Background.</strong> Big-O notation describes how work grows with the number of records <em>n</em>. O(1) means the work stays bounded however large the collection is; O(log n) means it grows by one step each time <em>n</em> doubles; O(n) means it grows in proportion to <em>n</em>.</p>
+</blockquote>
+<h2 dir="auto" id="h-4">Why arrays and lists are not enough <a href="https://www.youtube.com/watch?v=pYT9F8_LFTM&amp;t=69s" rel="noopener noreferrer">1:09</a></h2>
+<p dir="auto">What is wrong with the obvious structures for a collection that changes?</p>
+<h3 dir="auto" id="h-5">Unsorted arrays and linked lists</h3>
+<p dir="auto">Keep integers in the first cells of a large array and remember where the used part ends.</p>
+<ul>
+<li dir="auto"><strong>Search</strong> compares cell after cell; in the worst case all <em>n</em> records are examined: O(n).</li>
+<li dir="auto"><strong>Insert</strong> writes into the next free cell: O(1). When the array is full, a larger one (typically twice the size) is allocated and every record copied, which costs O(n) for that insertion.<sup class="footnote-ref"><a href="#fn2" id="fnref2" rel="noopener noreferrer">[2]</a></sup></li>
+<li dir="auto"><strong>Remove</strong> must shift every later record one place left to close the gap: O(n).</li>
+</ul>
+<p dir="auto">A linked list keeps each record in a node that points to the next. Search still walks the list, O(n). Inserting at the head is O(1), while inserting at the tail of a list without a tail pointer is O(n). Removal is O(n), because the record must be found first.</p>
+<h3 dir="auto" id="h-6">Why linear search is too slow <a href="https://www.youtube.com/watch?v=pYT9F8_LFTM&amp;t=291s" rel="noopener noreferrer">4:51</a></h3>
+<p dir="auto">A machine making a million comparisons per second spends 10⁻⁶ s on each. With 100 million records a worst-case linear search takes 10⁸ × 10⁻⁶ s = <strong>100 seconds</strong>. Search is often the most frequent operation, so this is unusable.</p>
+<h3 dir="auto" id="h-7">Binary search in a sorted array <a href="https://www.youtube.com/watch?v=pYT9F8_LFTM&amp;t=357s" rel="noopener noreferrer">5:57</a></h3>
+<p dir="auto">If the array is <strong>sorted</strong>, each comparison can rule out half of what is left. Keep two indexes, <code>lo</code> and <code>hi</code>, around the cells that could still hold the target. Compare the target with the middle cell: if equal, stop; if smaller, discard the right half; otherwise discard the left half.</p>
+<pre class="highlight"><code><span class="k">def</span><span class="w"> </span><span class="nf">binary_search</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">target</span><span class="p">):</span>
+    <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="k">while</span> <span class="n">lo</span> <span class="o">&lt;=</span> <span class="n">hi</span><span class="p">:</span>
+        <span class="n">mid</span> <span class="o">=</span> <span class="n">lo</span> <span class="o">+</span> <span class="p">(</span><span class="n">hi</span> <span class="o">-</span> <span class="n">lo</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+        <span class="k">if</span> <span class="n">items</span><span class="p">[</span><span class="n">mid</span><span class="p">]</span> <span class="o">==</span> <span class="n">target</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">mid</span>
+        <span class="k">if</span> <span class="n">target</span> <span class="o">&lt;</span> <span class="n">items</span><span class="p">[</span><span class="n">mid</span><span class="p">]:</span>
+            <span class="n">hi</span> <span class="o">=</span> <span class="n">mid</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">lo</span> <span class="o">=</span> <span class="n">mid</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="kc">None</span>
+</code></pre>
+
+<p dir="auto">Searching for 10 in <code>[8, 10, 12, 15, 17, 20, 25]</code> looks at 15 (10 is smaller, so keep <code>[8, 10, 12]</code>), then at 10: found in two comparisons.</p>
+<p dir="auto">The search space shrinks from <em>n</em> to <em>n</em>/2, <em>n</em>/4 and so on. After <em>k</em> halvings about <em>n</em>/2ᵏ records remain, and one remains when 2ᵏ = <em>n</em>, that is <em>k</em> = log₂ <em>n</em>. The exact worst case is at most ⌊log₂ n⌋ + 1 comparisons.<sup class="footnote-ref"><a href="#fn3" id="fnref3" rel="noopener noreferrer">[3]</a></sup> For 100 million records that is 27 comparisons, about 27 microseconds instead of 100 seconds.</p>
+<h3 dir="auto" id="h-8">The catch: keeping the array sorted <a href="https://www.youtube.com/watch?v=pYT9F8_LFTM&amp;t=416s" rel="noopener noreferrer">6:56</a></h3>
+<p dir="auto">To insert a value such as 5, binary search finds the position in O(log n), but every larger record must then move right to make room: O(n). Removal shifts records the other way, also O(n). The method also needs an array, because it must reach the middle in one step.</p>
+<h3 dir="auto" id="h-9">Check yourself</h3>
+<ol>
+<li dir="auto">A sorted array holds a million records. Why is insertion slow although finding the position is fast?</li>
+<li dir="auto">Why does binary search not work well on a sorted linked list?</li>
+<li dir="auto">Roughly how many comparisons does binary search need for a thousand records?</li>
+</ol>
+<p dir="auto"><strong>Answers</strong></p>
+<ol>
+<li dir="auto">Up to a million records must shift to open a cell.</li>
+<li dir="auto">Reaching the middle node takes a walk along the list, so halving saves no time.</li>
+<li dir="auto">At most ⌊log₂ 1000⌋ + 1 = 10.</li>
+</ol>
+<h2 dir="auto" id="h-10">The binary search tree <a href="https://www.youtube.com/watch?v=pYT9F8_LFTM&amp;t=579s" rel="noopener noreferrer">9:39</a></h2>
+<p dir="auto">How can halving be kept without shifting anything?</p>
+<h3 dir="auto" id="h-11">The ordering rule</h3>
+<p dir="auto">In a <em>binary tree</em> each node has at most two children, and each child is the root of its own <em>subtree</em>. A binary search tree adds one rule, for <strong>every</strong> node: all values in its left subtree are smaller than or equal to its value, and all values in its right subtree are greater.<sup class="footnote-ref"><a href="#fn4" id="fnref4" rel="noopener noreferrer">[4]</a></sup></p>
+<pre class="highlight"><code>            15
+          /    \
+        10      20
+       /  \    /  \
+      8   12  17   25
+</code></pre>
+
+<p dir="auto">Left of 15 are 10, 8 and 12, right of it 17, 20 and 25, and the same pattern holds at 10 and at 20. Change 12 to 16 and node 10 is still satisfied, since 16 is to its right, but the root is not: 16 would sit in the left subtree of 15. Checking each node only against its own two children is therefore not enough.</p>
+<h3 dir="auto" id="h-12">Searching the tree <a href="https://www.youtube.com/watch?v=pYT9F8_LFTM&amp;t=848s" rel="noopener noreferrer">14:08</a></h3>
+<p dir="auto">Start at the root. If the target equals the node's value, stop. If it is smaller, go to the left child, otherwise to the right child. Reaching an empty link means the value is absent.</p>
+<pre class="highlight"><code><span class="k">class</span><span class="w"> </span><span class="nc">Node</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">right</span> <span class="o">=</span> <span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+    <span class="k">while</span> <span class="n">node</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">node</span>
+        <span class="n">node</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">left</span> <span class="k">if</span> <span class="n">key</span> <span class="o">&lt;</span> <span class="n">node</span><span class="o">.</span><span class="n">key</span> <span class="k">else</span> <span class="n">node</span><span class="o">.</span><span class="n">right</span>
+    <span class="k">return</span> <span class="kc">None</span>
+</code></pre>
+
+<p dir="auto">Searching for 12: at 15, smaller, go left; at 10, larger, go right; at 12, found. At each step the ordering rule guarantees that the other subtree cannot contain the target, so it is discarded unread. The <strong>height</strong> of a tree is the number of links on its longest path from the root to a leaf, a node without children. A search visits at most height + 1 nodes, so it <strong>costs time proportional to the height</strong>.</p>
+<h3 dir="auto" id="h-13">Check yourself</h3>
+<ol>
+<li dir="auto">In the seven-value tree, which nodes are visited when searching for 17?</li>
+<li dir="auto">In that tree, could 9 be stored as the right child of 12?</li>
+<li dir="auto">Why may a whole subtree be skipped after one comparison?</li>
+</ol>
+<p dir="auto"><strong>Answers</strong></p>
+<ol>
+<li dir="auto">15, then 20, then 17.</li>
+<li dir="auto">No. Being right of 12, it would have to be greater than 12.</li>
+<li dir="auto">Every value in it lies on the wrong side of the value just compared.</li>
+</ol>
+<h2 dir="auto" id="h-14">Shape decides speed <a href="https://www.youtube.com/watch?v=pYT9F8_LFTM&amp;t=954s" rel="noopener noreferrer">15:54</a></h2>
+<p dir="auto">If cost is proportional to height, how tall can a tree of <em>n</em> values be?</p>
+<h3 dir="auto" id="h-15">Balanced trees</h3>
+<p dir="auto">A tree is <strong>balanced</strong> when, at every node, the heights of the left and right subtrees differ by at most 1. Then each step discards roughly half the remaining nodes (<em>n</em>, <em>n</em>/2, <em>n</em>/4, ...), so searching is a binary search: hence the name. The best case is the <em>perfect</em> tree, with every level full, like the seven-value tree above.</p>
+<h3 dir="auto" id="h-16">The degenerate case</h3>
+<p dir="auto">Inserting the same seven values in increasing order gives a chain:</p>
+<pre class="highlight"><code>8
+ \
+  10
+   \
+    12
+     \
+      15 -&gt; 17 -&gt; 20 -&gt; 25   (each the right child of the one before)
+</code></pre>
+
+<p dir="auto">It obeys the ordering rule, but each step discards only one node. It behaves like a linked list: height 6 instead of 2, and search, insertion and removal degrade to O(n).</p>
+<h3 dir="auto" id="h-17">What to expect in practice</h3>
+<p dir="auto">The shape depends on the order of insertion. If keys arrive in random order, a search needs about 2 ln <em>n</em> comparisons on average, roughly 1.39 log₂ <em>n</em>.<sup class="footnote-ref"><a href="#fn5" id="fnref5" rel="noopener noreferrer">[5]</a></sup> Sorted input, which is common, produces the worst case. <em>Self-balancing</em> trees, such as red–black and AVL trees, restructure themselves during updates to guarantee logarithmic height.<sup class="footnote-ref"><a href="#fn6" id="fnref6" rel="noopener noreferrer">[6]</a></sup></p>
+<h3 dir="auto" id="h-18">Check yourself</h3>
+<ol>
+<li dir="auto">You insert 1, 2, 3, 4, 5 into an empty BST. What is its height?</li>
+<li dir="auto">In a balanced tree of about a million values, roughly how many levels are there?</li>
+<li dir="auto">Two trees hold the same values. Can a search be faster in one than in the other?</li>
+</ol>
+<p dir="auto"><strong>Answers</strong></p>
+<ol>
+<li dir="auto">4: every value is the right child of the one before.</li>
+<li dir="auto">About 20, since 2²⁰ is just over a million.</li>
+<li dir="auto">Yes. The cost follows the height, which depends on the order in which the values were inserted.</li>
+</ol>
+<h2 dir="auto" id="h-19">Changing the tree <a href="https://www.youtube.com/watch?v=pYT9F8_LFTM&amp;t=1075s" rel="noopener noreferrer">17:55</a></h2>
+<p dir="auto">How can values be added and removed without breaking the ordering rule or shifting records?</p>
+<h3 dir="auto" id="h-20">Inserting a value</h3>
+<p dir="auto">Insertion walks the same path as search: go left if the new value is smaller than or equal to the node's value and right if it is greater, until the step would follow an empty link. The new node is attached there.</p>
+<p dir="auto">Inserting 19: 19 &gt; 15, go right; 19 ≤ 20, go left; 19 &gt; 17, and 17 has no right child, so 19 becomes it.</p>
+<pre class="highlight"><code>            15
+          /    \
+        10      20
+       /  \    /  \
+      8   12  17   25
+                \
+                 19
+</code></pre>
+
+<pre class="highlight"><code><span class="k">def</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Node</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">key</span> <span class="o">&lt;=</span> <span class="n">root</span><span class="o">.</span><span class="n">key</span><span class="p">:</span>
+        <span class="n">root</span><span class="o">.</span><span class="n">left</span> <span class="o">=</span> <span class="n">insert</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">root</span><span class="o">.</span><span class="n">right</span> <span class="o">=</span> <span class="n">insert</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">root</span>
+</code></pre>
+
+<p dir="auto">The function returns the root of the updated subtree, so <code>root = insert(root, 19)</code> also works on an empty tree.</p>
+<h3 dir="auto" id="h-21">Why no record moves</h3>
+<p dir="auto">Nothing has to move: making one link takes constant time, so insertion costs what the search for the position costs, O(log n) in a balanced tree.</p>
+<h3 dir="auto" id="h-22">Removing a value <a href="https://www.youtube.com/watch?v=pYT9F8_LFTM&amp;t=1130s" rel="noopener noreferrer">18:50</a></h3>
+<p dir="auto">Removal first finds the node, then relinks around it.<sup class="footnote-ref"><a href="#fn7" id="fnref7" rel="noopener noreferrer">[7]</a></sup> There are three cases.</p>
+<ol>
+<li dir="auto"><strong>No children:</strong> drop the node.</li>
+<li dir="auto"><strong>One child:</strong> put that child in the node's place.</li>
+<li dir="auto"><strong>Two children:</strong> take the node's <em>predecessor</em>, the largest value in its left subtree (go left once, then right as far as possible), copy it into the node, and remove the predecessor from the left subtree. The predecessor has no right child, so that removal is case 1 or 2.<sup class="footnote-ref"><a href="#fn8" id="fnref8" rel="noopener noreferrer">[8]</a></sup></li>
+</ol>
+<pre class="highlight"><code><span class="k">def</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">key</span> <span class="o">&lt;</span> <span class="n">root</span><span class="o">.</span><span class="n">key</span><span class="p">:</span>
+        <span class="n">root</span><span class="o">.</span><span class="n">left</span> <span class="o">=</span> <span class="n">delete</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">key</span> <span class="o">&gt;</span> <span class="n">root</span><span class="o">.</span><span class="n">key</span><span class="p">:</span>
+        <span class="n">root</span><span class="o">.</span><span class="n">right</span> <span class="o">=</span> <span class="n">delete</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">root</span><span class="o">.</span><span class="n">left</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">root</span><span class="o">.</span><span class="n">right</span>
+    <span class="k">elif</span> <span class="n">root</span><span class="o">.</span><span class="n">right</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">root</span><span class="o">.</span><span class="n">left</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">predecessor</span> <span class="o">=</span> <span class="n">root</span><span class="o">.</span><span class="n">left</span>
+        <span class="k">while</span> <span class="n">predecessor</span><span class="o">.</span><span class="n">right</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">predecessor</span> <span class="o">=</span> <span class="n">predecessor</span><span class="o">.</span><span class="n">right</span>
+        <span class="n">root</span><span class="o">.</span><span class="n">key</span> <span class="o">=</span> <span class="n">predecessor</span><span class="o">.</span><span class="n">key</span>
+        <span class="n">root</span><span class="o">.</span><span class="n">left</span> <span class="o">=</span> <span class="n">delete</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">predecessor</span><span class="o">.</span><span class="n">key</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">root</span>
+</code></pre>
+
+<p dir="auto">Removing 15 from the tree containing 19: its predecessor is 12, so the root becomes 12 and 10 keeps only its left child, 8. Every step follows one path downwards, so removal too costs time proportional to the height. Updates can unbalance a tree, which is why balanced variants repair the shape as part of each one.<sup class="footnote-ref"><a href="#fn9" id="fnref9" rel="noopener noreferrer">[9]</a></sup></p>
+<h3 dir="auto" id="h-23">Check yourself</h3>
+<ol>
+<li dir="auto">Where is 9 inserted in the seven-value tree?</li>
+<li dir="auto">Why is the predecessor a safe replacement for a removed node with two children?</li>
+<li dir="auto">Why is insertion into a BST cheaper than into a sorted array?</li>
+</ol>
+<p dir="auto"><strong>Answers</strong></p>
+<ol>
+<li dir="auto">9 ≤ 15, then 9 ≤ 10, then 9 &gt; 8: it becomes the right child of 8.</li>
+<li dir="auto">Nothing else in the left subtree is larger than it, and everything in the right subtree is larger.</li>
+<li dir="auto">A new node is linked in; no other value moves.</li>
+</ol>
+<h2 dir="auto" id="h-24">Summary</h2>
+<table>
+<thead>
+<tr>
+<th dir="auto">Operation</th>
+<th dir="auto">Unsorted array</th>
+<th dir="auto">Linked list</th>
+<th dir="auto">Sorted array</th>
+<th dir="auto">BST, balanced</th>
+<th dir="auto">BST, worst</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td dir="auto">Search</td>
+<td dir="auto">O(n)</td>
+<td dir="auto">O(n)</td>
+<td dir="auto">O(log n)</td>
+<td dir="auto">O(log n)</td>
+<td dir="auto">O(n)</td>
+</tr>
+<tr>
+<td dir="auto">Insert</td>
+<td dir="auto">O(1) on average</td>
+<td dir="auto">O(1) at head</td>
+<td dir="auto">O(n)</td>
+<td dir="auto">O(log n)</td>
+<td dir="auto">O(n)</td>
+</tr>
+<tr>
+<td dir="auto">Remove</td>
+<td dir="auto">O(n)</td>
+<td dir="auto">O(n)</td>
+<td dir="auto">O(n)</td>
+<td dir="auto">O(log n)</td>
+<td dir="auto">O(n)</td>
+</tr>
+</tbody>
+</table>
+<p dir="auto">A sorted array shows that order makes search fast but contiguous storage makes updates slow. A BST keeps the order in links instead, so one comparison still discards a whole part of the data and updates only relink nodes. All of this rests on the height staying small.</p>
+<h2 dir="auto" id="h-25">Key terms</h2>
+<table>
+<thead>
+<tr>
+<th dir="auto">Term</th>
+<th dir="auto">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td dir="auto">Binary search</td>
+<td dir="auto">Searching sorted data by halving the search space</td>
+</tr>
+<tr>
+<td dir="auto">Binary tree</td>
+<td dir="auto">Nodes with at most two children each</td>
+</tr>
+<tr>
+<td dir="auto">Subtree</td>
+<td dir="auto">A node together with everything below it</td>
+</tr>
+<tr>
+<td dir="auto">Binary search tree</td>
+<td dir="auto">Binary tree with smaller or equal values left, greater values right, at every node</td>
+</tr>
+<tr>
+<td dir="auto">Leaf</td>
+<td dir="auto">A node without children</td>
+</tr>
+<tr>
+<td dir="auto">Height</td>
+<td dir="auto">Links on the longest path from the root to a leaf</td>
+</tr>
+<tr>
+<td dir="auto">Balanced tree</td>
+<td dir="auto">Subtree heights differ by at most 1 at every node</td>
+</tr>
+<tr>
+<td dir="auto">Predecessor</td>
+<td dir="auto">The largest value in a node's left subtree</td>
+</tr>
+</tbody>
+</table>
+<hr class="footnotes-sep">
+<section class="footnotes">
+<ol>
+<li id="fn1" class="footnote-item"><p dir="auto">These notes are based on the lecture <em>Data structures: Binary Search Tree</em>, <a href="https://www.youtube.com/watch?v=pYT9F8_LFTM" rel="noopener noreferrer">https://www.youtube.com/watch?v=pYT9F8_LFTM</a>. Sidebars marked Background and footnotes marked Supplementary go beyond it. <a href="#fnref1" class="footnote-backref" rel="noopener noreferrer">↩︎</a></p>
+</li>
+<li id="fn2" class="footnote-item"><p dir="auto">Supplementary. Because the size doubles, such copies are rare: <em>n</em> appends cost time proportional to <em>n</em> in total, so an append is O(1) on average. R. Sedgewick and K. Wayne, <em>Algorithms</em>, 4th ed., §1.4, <a href="https://algs4.cs.princeton.edu/14analysis/" rel="noopener noreferrer">https://algs4.cs.princeton.edu/14analysis/</a> <a href="#fnref2" class="footnote-backref" rel="noopener noreferrer">↩︎</a></p>
+</li>
+<li id="fn3" class="footnote-item"><p dir="auto">Sedgewick and Wayne, <em>Algorithms</em>, 4th ed., §3.1, Proposition B, <a href="https://algs4.cs.princeton.edu/31elementary/" rel="noopener noreferrer">https://algs4.cs.princeton.edu/31elementary/</a> <a href="#fnref3" class="footnote-backref" rel="noopener noreferrer">↩︎</a></p>
+</li>
+<li id="fn4" class="footnote-item"><p dir="auto">Many texts, including Sedgewick and Wayne, §3.2, forbid equal keys altogether, <a href="https://algs4.cs.princeton.edu/32bst/" rel="noopener noreferrer">https://algs4.cs.princeton.edu/32bst/</a>. These notes place duplicates on the left, as the lecture does. <a href="#fnref4" class="footnote-backref" rel="noopener noreferrer">↩︎</a></p>
+</li>
+<li id="fn5" class="footnote-item"><p dir="auto">Sedgewick and Wayne, <em>Algorithms</em>, 4th ed., §3.2, <a href="https://algs4.cs.princeton.edu/32bst/" rel="noopener noreferrer">https://algs4.cs.princeton.edu/32bst/</a> <a href="#fnref5" class="footnote-backref" rel="noopener noreferrer">↩︎</a></p>
+</li>
+<li id="fn6" class="footnote-item"><p dir="auto">Supplementary. The lecture leaves balancing methods to later lessons. <a href="#fnref6" class="footnote-backref" rel="noopener noreferrer">↩︎</a></p>
+</li>
+<li id="fn7" class="footnote-item"><p dir="auto">Supplementary. The lecture says only that removal adjusts links; the three cases follow Hibbard deletion, described with the successor by Sedgewick and Wayne, §3.2, <a href="https://algs4.cs.princeton.edu/32bst/" rel="noopener noreferrer">https://algs4.cs.princeton.edu/32bst/</a> <a href="#fnref7" class="footnote-backref" rel="noopener noreferrer">↩︎</a></p>
+</li>
+<li id="fn8" class="footnote-item"><p dir="auto">Supplementary. With distinct keys the successor, the smallest value on the right, serves equally well. With duplicates kept on the left it does not: a second copy of the successor would remain on the right of its twin. <a href="#fnref8" class="footnote-backref" rel="noopener noreferrer">↩︎</a></p>
+</li>
+<li id="fn9" class="footnote-item"><p dir="auto">Sedgewick and Wayne note that repeated random deletions of this kind tend to skew a tree, §3.2, <a href="https://algs4.cs.princeton.edu/32bst/" rel="noopener noreferrer">https://algs4.cs.princeton.edu/32bst/</a> <a href="#fnref9" class="footnote-backref" rel="noopener noreferrer">↩︎</a></p>
+</li>
+</ol>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,3 @@
+Part 2 of 3.
+[21:40] an etag identifies one version of a resource
+[28:05] the client sends if-none-match and the server answers 304 with no body when nothing changed

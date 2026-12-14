@@ -1,0 +1,15 @@
+{
+  "name": "notewise",
+  "description": "NoteWise plugin: study notes and quizzes from video transcripts.",
+  "owner": {
+    "name": "Jaydeep Solanki",
+    "url": "https://github.com/whoisjayd"
+  },
+  "plugins": [
+    {
+      "name": "notewise",
+      "source": "./plugin",
+      "description": "Study notes and quizzes from video transcripts, written by your coding agent."
+    }
+  ]
+}

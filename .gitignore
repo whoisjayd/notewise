@@ -67,10 +67,13 @@ notewise.tape
 .firecrawl/
 .skylos/
 
-# Beads / Dolt files (added by bd init)
-.dolt/
-.beads/*.db
-.beads-credential-key
-.beads
-.beads.*
 .playwright-mcp
+
+brag*
+
+# Local planning notes and test caches
+BUGS.md
+MCP_PLAN.md
+adr/
+.hypothesis/
+.import_linter_cache/

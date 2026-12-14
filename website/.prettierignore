@@ -5,3 +5,5 @@ dist
 pnpm-lock.yaml
 package-lock.json
 routeTree.gen.ts
+public/sample/
+content/

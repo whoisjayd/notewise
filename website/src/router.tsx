@@ -8,6 +8,7 @@ export const getRouter = () => {
     context: {},
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
+    defaultViewTransition: true,
     defaultErrorComponent: DefaultError,
   });
 

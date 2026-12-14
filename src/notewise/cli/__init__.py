@@ -1,1 +1,1 @@
-"""notewise CLI package."""
+"""cli layer."""

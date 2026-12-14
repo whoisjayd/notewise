@@ -1,0 +1,48 @@
+---
+title: "Migrate from 1.x"
+description: "NoteWise 2.0 replaces the LLM-powered CLI with tools for your coding agent. See what was removed, what stays compatible and how to stay on 1.x."
+---
+
+NoteWise 2.0 is a rewrite. In 1.x, the program called a language model with your API key. In 2.0, your coding agent writes the notes and NoteWise handles transcripts and files.
+
+## What changed
+
+| 1.x                                   | 2.0                                                        |
+| ------------------------------------- | ---------------------------------------------------------- |
+| `notewise process URL`                | Ask your agent for notes                                   |
+| API keys and LiteLLM model strings    | None needed                                                |
+| ChatGPT and Copilot OAuth login       | Sign in to your agent instead                              |
+| Terminal dashboard and setup wizard   | Your agent's interface                                     |
+| Standalone binaries and Docker images | Install with `uv`                                          |
+| `--format`, `--quiz` options          | [Ask for exports and quizzes](/use/export)                 |
+| `./output` by default                 | [`~/NoteWise` or `notes/`](/reference/files#output-folder) |
+
+## Stay on 1.x
+
+1.x remains on PyPI. If you script it with API keys, or rely on binaries or Docker, keep it:
+
+```bash
+uv tool install "notewise<2"
+```
+
+Its documentation is in the repository at the [v1.8.1 tag](https://github.com/whoisjayd/notewise/tree/v1.8.1/docs). Old releases stay published.
+
+## Move to 2.0
+
+<Steps>
+  <Step title="Remove the old install">
+    Both versions provide a `notewise` command. Run `which -a notewise` (macOS, Linux) or `where.exe notewise` (Windows) and remove old copies, so the new one is not shadowed. For a 1.x installed with uv, run `uv tool uninstall notewise`.
+  </Step>
+  <Step title="Install 2.0">Follow [Install](/#install) and [Connect your agent](/agents).</Step>
+  <Step title="Keep your old notes">
+    To write into your 1.x output folder, set [`NOTEWISE_OUTPUT_DIR`](/reference/configuration) to it.
+  </Step>
+</Steps>
+
+## Compatibility
+
+- File names follow the same pattern (`<title>.md`, `<title>/NN_<part>.md`, `<title>_quiz.md`).
+- A name that cannot be attributed to the same video is left alone, and 2.0 adds the video id to its own.
+- `~/.notewise` is reused. 2.0 adds `state.db` and does not delete the 1.x database, cache or tokens.
+- `notewise setup` in 1.x was a provider wizard. In 2.0 it [connects your agent](/agents).
+- 1.x configuration, including API keys, is not read. Delete it yourself if you no longer use 1.x.

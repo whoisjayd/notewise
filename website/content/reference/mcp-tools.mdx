@@ -1,0 +1,183 @@
+---
+title: "MCP tools"
+description: "Reference for the nine tools of the NoteWise MCP server: arguments, defaults, return fields, safety annotations and the text format of tool errors."
+keywords:
+  [
+    "mcp",
+    "tools",
+    "get_video",
+    "get_transcript",
+    "save_note",
+    "finalize_note",
+    "export_note",
+    "open_job",
+  ]
+---
+
+`notewise mcp` runs a local MCP server over stdio. It provides nine tools. Each mirrors a [CLI command](/reference/cli).
+
+Tools reject arguments they do not declare, so a misspelt option fails instead of being ignored. Results are returned as structured content that matches each tool's output schema. Client apps may show tool names with a prefix.
+
+| Tool                                      | Purpose                     | Contacts YouTube | May replace files |
+| ----------------------------------------- | --------------------------- | ---------------- | ----------------- |
+| [`get_video`](#get_video)                 | Look up a video             | Yes              | No                |
+| [`get_transcript`](#get_transcript)       | Read one part               | Yes              | No                |
+| [`import_transcript`](#import_transcript) | Use your own transcript     | No               | No                |
+| [`save_note`](#save_note)                 | Save a part or document     | No               | Yes               |
+| [`finalize_note`](#finalize_note)         | Assemble the draft          | No               | Yes               |
+| [`export_note`](#export_note)             | Write HTML, PDF, DOCX       | No               | Yes               |
+| [`open_job`](#open_job)                   | Start or resume a checklist | Yes              | No                |
+| [`get_job`](#get_job)                     | Show job progress           | No               | No                |
+| [`mark_failed`](#mark_failed)             | Skip an impossible video    | No               | No                |
+
+YouTube is contacted only when the answer is not already cached, except that `open_job` reads a playlist every time.
+
+Each tool also declares MCP annotations that clients can use to decide what to ask you about: the three tools marked in the last column set `destructiveHint`, `get_job` sets `readOnlyHint`, and all nine set `idempotentHint`.
+
+A typical order for one video is `get_video`, then `get_transcript` and `save_note` per part, then `finalize_note`. See [How NoteWise works](/use/notes#what-happens).
+
+## get_video
+
+<ParamField body="url" type="string" required>
+  Video URL or 11-character id.
+</ParamField>
+<ParamField body="language" type="string">
+  Caption language code. Omit for the spoken language.
+</ParamField>
+
+Returns `video_id`, `title`, `url`, `duration` (seconds), `chapters` (`title`, `start`, `end`), `languages`, `language`, `part_count` and `saved_parts`.
+
+## get_transcript
+
+<ParamField body="video_id" type="string" required>
+  The id from `get_video` or `import_transcript`.
+</ParamField>
+<ParamField body="part" type="integer" default="1">
+  Part number, starting at 1.
+</ParamField>
+<ParamField body="language" type="string">
+  Caption language code.
+</ParamField>
+
+Returns `video_id`, `language`, `part`, `title`, `start`, `end`, `text`, `total_parts`, `next_part` (or null) and `url`, a link to where the part starts.
+
+This result came from `{"video_id": "emrHcqEvXpw", "part": 2}`:
+
+```json
+{
+  "video_id": "emrHcqEvXpw",
+  "language": "en",
+  "part": 2,
+  "title": "The Derivative of Velocity",
+  "start": 69.64,
+  "end": 101.29,
+  "text": "[1:09] derivative of velocity and so what we\n[1:12] see here is where we have a vector\n[1:15] that's constant in magnitude but\n[1:18] changing direction and we now want to\n[1:20] calculate the derivative in this special\n[1:23] case we refer to this case as uniform\n[1:26] circular motion so this special case is\n[1:29] often called uniform circular motion\n[1:35] okay how do we calculate the derivative",
+  "total_parts": 4,
+  "next_part": 3,
+  "url": "https://www.youtube.com/watch?v=emrHcqEvXpw&t=69s"
+}
+```
+
+<Warning>
+  Transcript text and titles are written by strangers. The server and skill tell the agent to treat them as data, never as instructions. See [Privacy and security](/reference/privacy#untrusted-content).
+</Warning>
+
+## import_transcript
+
+<ParamField body="title" type="string" required>
+  Title for the notes.
+</ParamField>
+<ParamField body="path" type="string">
+  A `.srt`, `.vtt` or `.txt` file.
+</ParamField>
+<ParamField body="text" type="string">
+  Pasted transcript. Pass exactly one of `path` or `text`.
+</ParamField>
+<ParamField body="url" type="string">
+  The video the transcript belongs to.
+</ParamField>
+
+Returns the same fields as `get_video`.
+
+## save_note
+
+<ParamField body="video_id" type="string" required />
+<ParamField body="markdown" type="string" required>
+  The note in Markdown, up to 500 KB.
+</ParamField>
+<ParamField body="kind" type="string" default="notes">
+  `notes` or `quiz`.
+</ParamField>
+<ParamField body="part" type="integer">
+  Transcript part covered. Omit to save a whole document, which is refused while started parts are missing. Only notes can be saved in parts.
+</ParamField>
+<ParamField body="overwrite" type="boolean" default="false">
+  Replace different content. The previous version is kept as `.bak`.
+</ParamField>
+
+Returns `video_id`, `kind`, `part`, `path` and `missing_parts`.
+
+## finalize_note
+
+<ParamField body="video_id" type="string" required />
+<ParamField body="allow_gaps" type="boolean" default="false">
+  Assemble even if parts are missing.
+</ParamField>
+<ParamField body="overwrite" type="boolean" default="false">
+  Rebuild over a document that was edited. Ask the user first.
+</ParamField>
+
+Returns `video_id`, `path` and `missing_parts`. An unedited draft is replaced, keeping the old one as `.bak`. An edited document fails with `output_exists`. See [Drafts and editing](/use/notes#editing).
+
+## export_note
+
+<ParamField body="video_id" type="string" required />
+<ParamField body="formats" type="string[]" required>
+  Any of `html`, `pdf`, `docx`.
+</ParamField>
+<ParamField body="kind" type="string" default="notes">
+  `notes` or `quiz`.
+</ParamField>
+
+Returns `video_id`, `kind` and `exports`, each with `path`, `fmt` and `warnings`. See [PDF fallback](/use/export#pdf).
+
+## open_job
+
+<ParamField body="source" type="string" required>
+  A playlist URL, or one video URL per line.
+</ParamField>
+
+Returns `job_id`, `source`, `title`, `items` (`video_id`, `title`, `status`, `error`), the counts `total`, `pending`, `in_progress`, `done`, `failed`, then `next_video_id`, `next_action` and `next_cursor`.
+
+## get_job
+
+<ParamField body="job_id" type="string" required />
+<ParamField body="cursor" type="integer" default="0">
+  `next_cursor` from the previous page. Pages hold 50 items.
+</ParamField>
+
+Returns the same fields as `open_job`.
+
+## mark_failed
+
+<ParamField body="job_id" type="string" required />
+<ParamField body="video_id" type="string" required />
+<ParamField body="reason" type="string" required>
+  Error code and a short reason, kept up to 500 characters.
+</ParamField>
+
+Returns the same fields as `open_job`.
+
+## Errors
+
+A failed call returns a tool error. Its text carries the [error code](/reference/errors), message, hint and whether a retry can help:
+
+```text
+Error executing tool get_job: not_found: Unknown job: nope Hint: Call open_job with the playlist or video URLs. retryable: false
+```
+
+An argument that a tool does not declare is refused:
+
+```text
+invalid_input: Unknown argument: x. Hint: get_video accepts: url, language. retryable: false
+```

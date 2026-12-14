@@ -1,100 +1,83 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-function getSystemTheme() {
+const STORAGE_KEY = "nw-theme";
+type Theme = "system" | "light" | "dark";
+
+const THEMES: readonly { id: Theme; label: string; path: string }[] = [
+  { id: "system", label: "System theme", path: "M3 5h18v11H3zM9 20h6M12 16v4" },
+  {
+    id: "light",
+    label: "Light theme",
+    path: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19",
+  },
+  { id: "dark", label: "Dark theme", path: "M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z" },
+];
+
+function stored(): Theme {
   try {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    const value = localStorage.getItem(STORAGE_KEY);
+    return value === "light" || value === "dark" ? value : "system";
   } catch {
-    return "light";
+    return "system";
   }
 }
 
-function getPreferredTheme() {
-  try {
-    const stored = localStorage.getItem("nw-theme");
-    if (stored === "light" || stored === "dark") {
-      return stored;
-    }
-  } catch {
-    // Fall back to the system theme when storage is blocked.
-  }
-  return getSystemTheme();
+function apply(theme: Theme) {
+  const dark =
+    theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", dark);
 }
 
-function applyTheme(next: "light" | "dark") {
-  document.documentElement.classList.toggle("dark", next === "dark");
+// The stored choice is external state: this tab's clicks and other tabs' both change it.
+const listeners = new Set<() => void>();
+
+function subscribe(notify: () => void) {
+  const query = matchMedia("(prefers-color-scheme: dark)");
+  const sync = () => {
+    apply(stored());
+    notify();
+  };
+  listeners.add(notify);
+  query.addEventListener("change", sync);
+  window.addEventListener("storage", sync);
+  return () => {
+    listeners.delete(notify);
+    query.removeEventListener("change", sync);
+    window.removeEventListener("storage", sync);
+  };
+}
+
+function choose(next: Theme) {
+  apply(next);
+  try {
+    if (next === "system") localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, next);
+  } catch {
+    // The theme still applies to this page when storage is blocked.
+  }
+  listeners.forEach((notify) => notify());
 }
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-
-  useEffect(() => {
-    const query =
-      typeof window !== "undefined" && typeof window.matchMedia === "function"
-        ? window.matchMedia("(prefers-color-scheme: dark)")
-        : null;
-    const syncTheme = () => {
-      const next = getPreferredTheme();
-      setTheme(next);
-      applyTheme(next);
-    };
-
-    syncTheme();
-    query?.addEventListener?.("change", syncTheme);
-    window.addEventListener("storage", syncTheme);
-
-    return () => {
-      query?.removeEventListener?.("change", syncTheme);
-      window.removeEventListener("storage", syncTheme);
-    };
-  }, []);
-
-  const toggle = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    applyTheme(next);
-    try {
-      localStorage.setItem("nw-theme", next);
-    } catch {
-      // Theme still applies for this page when storage is unavailable.
-    }
-  };
-
-  const nextThemeLabel = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  // Unknown on the server, so nothing is pressed until the page has loaded.
+  const theme = useSyncExternalStore(subscribe, stored, () => undefined);
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={nextThemeLabel}
-      className="hover-feedback relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--rule)] text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stamp/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-    >
-      <svg
-        width="15"
-        height="15"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="absolute dark:hidden"
-      >
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-      </svg>
-      <svg
-        width="15"
-        height="15"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="absolute hidden dark:block"
-      >
-        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-      </svg>
-    </button>
+    <div className="theme" role="group" aria-label="Theme">
+      {THEMES.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          aria-label={option.label}
+          title={option.label}
+          aria-pressed={theme === option.id}
+          onClick={() => choose(option.id)}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={option.path} fill="none" stroke="currentColor" strokeWidth="1.8" />
+          </svg>
+        </button>
+      ))}
+    </div>
   );
 }

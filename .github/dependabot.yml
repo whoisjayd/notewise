@@ -1,26 +1,36 @@
-# To keep GitHub Actions up to date
 version: 2
 updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    target-branch: "dev"
+  - package-ecosystem: uv
+    directory: /
     schedule:
-      interval: "weekly"
+      interval: weekly
+    cooldown:
+      default-days: 7
+      exclude: ["yt-dlp", "yt-dlp-ejs"]
+    commit-message:
+      prefix: build
     groups:
-      dependencies:
-        patterns:
-          - "*"
-  - package-ecosystem: "pip"
-    directory: "/"
-    target-branch: "dev"
+      python:
+        patterns: ["*"]
+  - package-ecosystem: bun
+    directory: /website
     schedule:
-      interval: "weekly"
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
     groups:
-      python-dependencies:
-        patterns:
-          - "*"
-  - package-ecosystem: "docker"
-    directory: "/"
-    target-branch: "dev"
+      website:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
     schedule:
-      interval: "weekly"
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]

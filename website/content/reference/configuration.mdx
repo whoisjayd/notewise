@@ -1,0 +1,92 @@
+---
+title: "Configuration"
+description: "Configure NoteWise with environment variables: output folder, state folder, cookie file, proxy and PDF browser, and how to set them in your agent client."
+keywords: ["environment variables", "NOTEWISE_OUTPUT_DIR", "NOTEWISE_HOME", "cookies", "proxy"]
+---
+
+NoteWise needs no configuration file and no API key. It reads a few environment variables, all optional. An empty value counts as unset.
+
+## Variables
+
+<ParamField path="NOTEWISE_OUTPUT_DIR" type="path">
+  Where notes and exports are written. See [Output folder](/reference/files#output-folder) for the default.
+</ParamField>
+
+<ParamField path="NOTEWISE_HOME" type="path" default="~/.notewise">
+  State database and logs.
+</ParamField>
+
+<ParamField path="NOTEWISE_COOKIE_FILE" type="path">
+  A cookie file in Netscape format, for videos your account can see. NoteWise reads it and never rewrites it. Only the primary extractor (`yt-dlp`) uses it, not the fallback.
+</ParamField>
+
+<ParamField path="NOTEWISE_PROXY" type="URL">
+  Proxy for requests to YouTube, for example `http://user:password@host:8080`.
+</ParamField>
+
+<ParamField path="NOTEWISE_BROWSER" type="name or path">
+  Browser for PDF export, instead of searching for Edge, Chrome or Chromium.
+</ParamField>
+
+<ParamField path="NOTEWISE_PYPI_URL" type="URL" default="https://pypi.org/pypi">
+  Package index asked by `update` and `doctor`, for mirrors.
+</ParamField>
+
+`CLAUDE_PROJECT_DIR` is set by Claude Code. When `NOTEWISE_OUTPUT_DIR` is unset, notes go to `notes/` inside that project.
+
+<Warning>
+  A cookie file gives access to your account, and automated requests with it can get the account restricted. Use it only when needed, ideally with a spare account, and keep it out of repositories.
+</Warning>
+
+## Where to set them
+
+The MCP server reads the environment your agent gives it, so set variables in the server entry.
+
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add --scope user notewise \
+      -e NOTEWISE_OUTPUT_DIR=/home/you/Documents/notes \
+      -- notewise mcp
+    ```
+
+    If the server is already registered, remove it first with `claude mcp remove notewise`.
+
+  </Tab>
+  <Tab title="Codex">
+    ```bash
+    codex mcp add notewise \
+      --env NOTEWISE_OUTPUT_DIR=/home/you/Documents/notes \
+      -- notewise mcp
+    ```
+  </Tab>
+  <Tab title="JSON clients">
+    ```json mcp.json {6-8}
+    {
+      "mcpServers": {
+        "notewise": {
+          "command": "notewise",
+          "args": ["mcp"],
+          "env": {
+            "NOTEWISE_OUTPUT_DIR": "/home/you/Documents/notes"
+          }
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Shell">
+    ```bash
+    # macOS and Linux
+    export NOTEWISE_OUTPUT_DIR="$HOME/Documents/notes"
+    ```
+
+    ```powershell
+    # Windows PowerShell
+    $env:NOTEWISE_OUTPUT_DIR = "$HOME\Documents\notes"
+    ```
+
+  </Tab>
+</Tabs>
+
+Use the same values for the MCP server and the CLI, or they will look in different folders.

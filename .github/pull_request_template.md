@@ -1,35 +1,22 @@
-> [!IMPORTANT]
-> Read `CONTRIBUTING.md` before opening this PR.
-> Normal contribution PRs must target `dev`. Only maintainer-managed release PRs should target `main`.
-> PRs that do not follow the contribution workflow may be closed.
+## What and why
 
-## Pull Request Checklist
-
-- [ ] I read `CONTRIBUTING.md` and followed the contribution workflow.
-- [ ] This PR targets `dev` (or is an explicit maintainer-managed release PR targeting `main`).
-- [ ] I ran `make ci` locally and all checks passed (`format-check`, `lint-check`, `type-check`, `deps-check`, `security`, `test-cov`).
-- [ ] I added or updated tests for the behavior change.
-- [ ] I updated docs for user-facing changes.
-- [ ] I documented any breaking change in this PR description.
-
-## Validation Commands
-
-```bash
-make ci
-```
-
-Optional local quality commands:
-
-```bash
-make check
-make verify
-make pre-commit
-```
-
-## Summary
-
-<!-- What changed and why? -->
-
-## Related Issue
+<!-- What changes, and what problem does it solve? -->
 
 Closes #
+
+## How it was tested
+
+<!-- Paste the relevant output. Name any agent or MCP client you tried. -->
+
+```text
+uv run poe check
+```
+
+## Checklist
+
+- [ ] One concern, with a title in Conventional Commits form (`fix: ...`, `feat: ...`)
+- [ ] `uv run poe check` passes
+- [ ] Tests cover the behaviour change
+- [ ] README, skill and `plugin/evals/` updated where users or agents would notice
+- [ ] Breaking changes to tools, flags, exit codes, `--json` or files are described above
+- [ ] AI assistance is disclosed, and I can explain every change
