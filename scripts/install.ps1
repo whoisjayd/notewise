@@ -42,12 +42,22 @@ function Remove-OldNoteWise {
     if (-not $isOldBundle) { return }
 
     Remove-Item -LiteralPath $directory -Recurse -Force
-    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-    if ($userPath) {
-        $kept = $userPath.Split(";") | Where-Object { $_ -and $_.TrimEnd("\") -ne $directory.TrimEnd("\") }
-        [Environment]::SetEnvironmentVariable("Path", ($kept -join ";"), "User")
-    }
+    Remove-FromUserPath $directory
     Write-Host "Removed the NoteWise 1.x binary from $directory"
+}
+
+# Edits the registry value itself: reading it through .NET expands %VARS%, and
+# writing that back would freeze them for good.
+function Remove-FromUserPath($Directory) {
+    $key = Get-Item "HKCU:\Environment"
+    $raw = $key.GetValue("Path", "", "DoNotExpandEnvironmentNames")
+    $entries = @($raw.Split(";") | Where-Object { $_ })
+    $kept = @($entries | Where-Object {
+            [Environment]::ExpandEnvironmentVariables($_).TrimEnd("\") -ne $Directory.TrimEnd("\")
+        })
+    if ($kept.Count -eq $entries.Count) { return }
+
+    Set-ItemProperty "HKCU:\Environment" -Name Path -Value ($kept -join ";") -Type $key.GetValueKind("Path")
 }
 
 Install-NoteWise
