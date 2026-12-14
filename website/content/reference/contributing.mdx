@@ -1,0 +1,80 @@
+---
+title: "Contributing"
+description: "Set up a NoteWise development environment with uv, run the same checks as CI, preview these docs and open a pull request that is easy to review."
+keywords: ["contributing", "development", "tests", "pull request"]
+---
+
+Contributions are welcome. This page gets a working checkout; [CONTRIBUTING.md](https://github.com/whoisjayd/notewise/blob/v2/CONTRIBUTING.md) has the rules for pull requests.
+
+## Set up
+
+```bash
+git clone --branch v2 https://github.com/whoisjayd/notewise
+cd notewise
+uv sync
+uv run poe setup   # git hooks
+uv run poe check   # what CI runs
+```
+
+| Task                | Runs                                   |
+| ------------------- | -------------------------------------- |
+| `uv run poe fix`    | Safe lint fixes and formatting         |
+| `uv run poe lint`   | Ruff                                   |
+| `uv run poe types`  | ty                                     |
+| `uv run poe layers` | import-linter                          |
+| `uv run poe test`   | pytest with a 90% branch coverage gate |
+| `uv run poe build`  | Wheel and sdist                        |
+
+Tests that reach real services are skipped by default. Run them with `uv run pytest -m live`.
+
+After an intended change to a tool schema, set `UPDATE_SNAPSHOTS=1` for one test run and review the diff.
+
+## Docs
+
+The pages are MDX files in `website/content/`. The sidebar order is in `website/src/docs/nav.ts`; old addresses are redirected in `website/src/docs/redirects.ts`.
+
+```bash
+cd website
+bun install
+bun run dev
+bun run typecheck
+bun run lint
+bun run build
+```
+
+## Pull requests
+
+Open them against `v2`. The title is a single-line conventional commit such as `fix: keep part numbers after re-import`. If you used an AI tool, say so, include test output and be ready to explain the change.
+
+## Architecture
+
+```text
+cli ─┐
+     ├─> container ─> infrastructure ─> services ─> domain
+mcp ─┘
+```
+
+`notewise mcp` starts the MCP server from the CLI.
+
+| Package               | Contents                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------- |
+| `cli/`, `mcp_server/` | Argument handling and output only                                                           |
+| `container.py`        | Builds settings, adapters and services once                                                 |
+| `infrastructure/`     | YouTube client, note store, SQLite, settings, logging, exporters, client setup, diagnostics |
+| `services/`           | Videos, notes, playlist jobs, exports                                                       |
+| `domain/`             | Models, errors, interfaces, chunking, file names, parsers                                   |
+
+`import-linter` enforces that dependencies point inwards and that `domain` and `services` import no SDK, database, subprocess or network code.
+
+### Fetching captions
+
+`yt-dlp` is used first. For missing captions, blocks, token demands and unknown failures, `youtube-transcript-api` is tried next. Both only read metadata and caption tracks.
+
+### Design choices
+
+- **No background work.** Jobs are checklists, so no call outlives a client's timeout and nothing needs recovering after a crash.
+- **One error type.** `AppError` carries the code, message, hint and retry flag to both front ends.
+- **Stdout is the protocol.** In server mode, only MCP messages are written there. Logs go to stderr and a file.
+- **Stable interface.** Tool names and schemas, command options, exit codes, JSON output and file layout are public. Python internals are not.
+
+A test keeps a snapshot of the tool list, so schema changes are always visible in review.

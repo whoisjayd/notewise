@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 
+# Documentation as plain text: https://notewise.click/llms.txt
 Sitemap: https://notewise.click/sitemap.xml

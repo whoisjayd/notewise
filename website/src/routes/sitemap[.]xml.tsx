@@ -1,11 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { SitemapPage } from "@/components/SitemapPage";
-import { absoluteSiteUrl, docsUrls, siteUrls } from "@/components/sitemapData";
+import { absoluteSiteUrl } from "@/lib/siteMeta";
+import { docsEntries, siteEntries } from "@/lib/sitemapData";
 
 const SITEMAP_CACHE_MAX_AGE_SECONDS = 3600;
-const DEFAULT_DOCS_CHANGEFREQ = "weekly";
-const DEFAULT_DOCS_PRIORITY = "0.7";
 
 type ParsedAccept = {
   mediaType: string;
@@ -22,25 +21,14 @@ function escapeXml(str: string): string {
 }
 
 function xmlSitemap() {
-  const urls = [
-    ...siteUrls.map((url) => ({
-      loc: absoluteSiteUrl(url.loc),
-      changefreq: url.changefreq,
-      priority: url.priority,
-    })),
-    ...docsUrls.map((url) => ({
-      loc: absoluteSiteUrl(url.loc),
-      changefreq: url.changefreq ?? DEFAULT_DOCS_CHANGEFREQ,
-      priority: url.priority ?? DEFAULT_DOCS_PRIORITY,
-    })),
-  ];
+  const urls = [...siteEntries, ...docsEntries];
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls
   .map(
     (u) =>
-      `  <url><loc>${escapeXml(u.loc)}</loc><changefreq>${escapeXml(u.changefreq)}</changefreq><priority>${escapeXml(String(u.priority))}</priority></url>`,
+      `  <url><loc>${escapeXml(absoluteSiteUrl(u.path))}</loc><changefreq>${escapeXml(u.changefreq)}</changefreq><priority>${escapeXml(u.priority)}</priority></url>`,
   )
   .join("\n")}
 </urlset>`;
@@ -86,10 +74,10 @@ function wantsHtml(request?: Request) {
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
-      GET: ({ request }) => {
+      GET: ({ request, next }) => {
         if (wantsHtml(request)) {
-          // Return undefined to delegate to the component (SitemapPage)
-          return;
+          // Render the component (SitemapPage).
+          return next();
         }
 
         return new Response(xmlSitemap(), {
@@ -102,5 +90,6 @@ export const Route = createFileRoute("/sitemap.xml")({
       },
     },
   },
+  head: () => ({ meta: [{ title: "Sitemap: NoteWise" }] }),
   component: SitemapPage,
 });

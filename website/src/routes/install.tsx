@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { InstallPage } from "@/components/InstallPage";
+import { SITE_URL } from "@/lib/siteMeta";
 import posixInstaller from "../../../scripts/install.sh?raw";
 import powershellInstaller from "../../../scripts/install.ps1?raw";
 
@@ -49,11 +50,14 @@ export const Route = createFileRoute("/install")({
   head: () => ({
     meta: [
       { title: "Install NoteWise" },
+      { property: "og:url", content: `${SITE_URL}/install` },
       {
         name: "description",
-        content: "Install NoteWise with uv, pipx, pip, or the short binary installer.",
+        content:
+          "Install NoteWise on macOS, Linux or Windows, then connect your coding agent with notewise setup.",
       },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/install` }],
   }),
   server: {
     handlers: {

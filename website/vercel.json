@@ -1,60 +1,98 @@
 {
-  "rewrites": [
+  "headers": [
     {
-      "source": "/_mintlify/:path*",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/_mintlify/:path*"
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/start/install",
+      "destination": "/docs",
+      "permanent": true
     },
     {
-      "source": "/api/request",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/_mintlify/api/request"
+      "source": "/start/quickstart",
+      "destination": "/docs",
+      "permanent": true
     },
     {
-      "source": "/docs",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/docs"
+      "source": "/use/process",
+      "destination": "/docs/use/notes",
+      "permanent": true
     },
     {
-      "source": "/docs/",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/docs"
+      "source": "/use/playlists-batches",
+      "destination": "/docs/use/playlists",
+      "permanent": true
     },
     {
-      "source": "/docs/llms.txt",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/docs/llms.txt"
+      "source": "/use/private-docker",
+      "destination": "/docs/migrate",
+      "permanent": true
     },
     {
-      "source": "/docs/llms-full.txt",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/docs/llms-full.txt"
+      "source": "/config/configuration",
+      "destination": "/docs/reference/configuration",
+      "permanent": true
     },
     {
-      "source": "/docs/sitemap.xml",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/docs/sitemap.xml"
+      "source": "/config/oauth",
+      "destination": "/docs/migrate",
+      "permanent": true
     },
     {
-      "source": "/docs/robots.txt",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/docs/robots.txt"
+      "source": "/config/providers",
+      "destination": "/docs/migrate",
+      "permanent": true
     },
     {
-      "source": "/docs/mcp",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/docs/mcp"
+      "source": "/operate/commands",
+      "destination": "/docs/reference/cli",
+      "permanent": true
     },
     {
-      "source": "/docs/og-image.png",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/docs/og-image.png"
+      "source": "/operate/cache-logs-history",
+      "destination": "/docs/reference/files",
+      "permanent": true
     },
     {
-      "source": "/docs/logo.png",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/docs/logo.png"
+      "source": "/operate/troubleshooting",
+      "destination": "/docs/troubleshooting",
+      "permanent": true
     },
     {
-      "source": "/docs/favicon.ico",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/docs/favicon.ico"
+      "source": "/understand/pipeline-output",
+      "destination": "/docs/reference/files",
+      "permanent": true
     },
     {
-      "source": "/docs/:path*",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/docs/:path*"
+      "source": "/understand/storage-events",
+      "destination": "/docs/reference/files",
+      "permanent": true
     },
     {
-      "source": "/mintlify-assets/:path+",
-      "destination": "https://nirmauniversity-d6cdc5d7.mintlify.dev/mintlify-assets/:path+"
+      "source": "/understand/development",
+      "destination": "/docs/reference/contributing",
+      "permanent": true
+    },
+    {
+      "source": "/understand/website-docs",
+      "destination": "/docs/reference/contributing",
+      "permanent": true
     }
   ]
 }

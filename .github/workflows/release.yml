@@ -1,230 +1,160 @@
 name: Release
 
+# A push to main keeps a release pull request up to date. Merging it tags the
+# release, which this same run then tests and publishes.
+# Run by hand to rehearse on TestPyPI from any branch.
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: Existing release tag to publish from, such as v1.2.1
-        required: true
-        type: string
 
-env:
-  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
-  RELEASE_REF: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
-
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release-sanity:
-    name: Release Sanity
+  release-please:
+    name: Release pull request
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        id: release
         with:
-          ref: ${{ env.RELEASE_REF }}
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          python-version: "3.12"
-      - name: Install dependencies
-        run: uv sync --all-extras --dev --frozen
-      - name: Verify package metadata and release tag
-        run: uv run python scripts/check_version_sync.py --release-tag "$RELEASE_TAG"
+          # A token of its own, so CI runs on the release pull request.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
 
-  build-dist:
-    name: Build Python Distribution
-    needs: release-sanity
+  verify:
+    name: Verify
+    needs: release-please
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.release-please.outputs.created == 'true')
+    permissions:
+      contents: read
+    # The $/ form zizmor suggests is too new for actionlint.
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
+
+  build:
+    name: Build
+    needs: verify
+    if: always() && needs.verify.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.RELEASE_REF }}
           persist-credentials: false
-      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          python-version: "3.12"
-      - name: Build package
-        run: uv build
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+          enable-cache: false
+      - run: uv build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
-          path: dist/*
+          path: dist/
+          if-no-files-found: error
 
-  build-binaries:
-    name: Build Binary (${{ matrix.artifact_name }})
-    needs: release-sanity
-    runs-on: ${{ matrix.os }}
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            artifact_name: linux
-            archive_ext: tar.gz
-          - os: macos-latest
-            artifact_name: macos
-            archive_ext: tar.gz
-          - os: windows-latest
-            artifact_name: windows
-            archive_ext: zip
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ env.RELEASE_REF }}
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          python-version: "3.12"
-      - name: Install dependencies
-        run: uv sync --all-extras --dev --frozen
-      - name: Build standalone binary
-        shell: pwsh
-        run: |
-          # readchar and aiolimiter read their own version via
-          # importlib.metadata at import time, and PyInstaller ships no
-          # dist-info unless asked. Without these, importing either package
-          # in the bundle raises PackageNotFoundError at runtime.
-          uv run pyinstaller `
-            --noconfirm `
-            --clean `
-            --onedir `
-            --name notewise `
-            --collect-all litellm `
-            --collect-all tiktoken `
-            --collect-submodules tiktoken_ext `
-            --collect-data notewise.ui `
-            --copy-metadata aiolimiter `
-            --copy-metadata readchar `
-            --paths src `
-            src/notewise/__main__.py
-      - name: Archive standalone binary
-        shell: pwsh
-        run: |
-          $releaseTag = $env:RELEASE_TAG
-          $artifactName = "${{ matrix.artifact_name }}"
-          $archiveExt = "${{ matrix.archive_ext }}"
-          $archName = "${{ runner.arch }}".ToLowerInvariant()
-          $archiveBase = "notewise-$releaseTag-$artifactName-$archName"
-
-          # PyInstaller --onedir emits dist/notewise/ containing the entry
-          # binary plus its _internal/ support files; the whole directory
-          # must ship together so the binary can find its dependencies.
-          New-Item -ItemType Directory -Path release -Force | Out-Null
-
-          if ($archiveExt -eq "zip") {
-            Compress-Archive -Path "dist/notewise/*" -DestinationPath "release/$archiveBase.zip" -Force
-          }
-          else {
-            tar -czf "release/$archiveBase.tar.gz" -C "dist/notewise" .
-          }
-      - name: Upload binary artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: binary-${{ matrix.artifact_name }}
-          path: release/*
-
-  publish-pypi:
-    name: Publish to PyPI
-    needs: build-dist
+  testpypi:
+    name: Publish to TestPyPI
+    needs: build
+    if: always() && github.event_name == 'workflow_dispatch' && needs.build.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/notewise
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    name: Publish to PyPI
+    needs: [release-please, build]
+    if: always() && needs.release-please.outputs.created == 'true' && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: pypi
       url: https://pypi.org/p/notewise
     permissions:
       id-token: write
-      attestations: write
     steps:
-      - name: Download build artifacts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
-          path: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
-      - name: Attest build artifacts
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
-        with:
-          subject-path: dist/*
-
-      - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
-        with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
-
-  github-release:
-    name: Publish GitHub Release
-    needs:
-      - build-dist
-      - build-binaries
+  assets:
+    name: Attach release assets
+    needs: [release-please, pypi]
+    if: always() && needs.pypi.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
-      - name: Check out release sources
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.RELEASE_REF }}
           persist-credentials: false
-
-      - name: Download Python distribution artifacts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
-          path: dist
-
-      - name: Download standalone binary artifacts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+          path: dist/
+      - run: cp scripts/install.sh scripts/install.ps1 dist/
+      - run: cd dist && sha256sum -- * > SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          pattern: binary-*
-          path: release-assets
-          merge-multiple: true
+          subject-path: dist/*
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: gh release upload "$TAG" dist/* --clobber
 
-      - name: Generate checksums
-        shell: bash
+  mcp-registry:
+    name: Publish to the MCP Registry
+    needs: pypi
+    # The registry verifies the package on PyPI, so this runs last.
+    if: always() && needs.pypi.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PUBLISHER_VERSION: v1.8.30
+      PUBLISHER_SHA256: a0d546ee7d174b8c47465be5053df11992faf805cc13fb76720cb5c7b446247f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download and verify mcp-publisher
         run: |
           set -euo pipefail
-          : > SHA256SUMS.txt
-          {
-            (
-              cd dist
-              sha256sum -- ./*
-            )
-            (
-              cd release-assets
-              sha256sum -- ./*
-            )
-            sha256sum -- scripts/install.sh scripts/install.ps1
-          } >> SHA256SUMS.txt
-
-      - name: Create GitHub release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
-        with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          generate_release_notes: true
-          files: |
-            dist/*.tar.gz
-            dist/*.whl
-            release-assets/*
-            SHA256SUMS.txt
-            scripts/install.sh
-            scripts/install.ps1
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl --fail --location --silent --show-error --output "$archive" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${PUBLISHER_VERSION}/${archive}"
+          echo "${PUBLISHER_SHA256}  ${archive}" | sha256sum --check
+          tar xzf "$archive" mcp-publisher
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

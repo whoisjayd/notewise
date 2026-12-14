@@ -1,40 +1,29 @@
-# Open Source Gratitude
+# Acknowledgements
 
-notewise exists because of open-source software and the people who maintain it.
+NoteWise stands on open-source software. Thank you to the people who build and maintain it.
 
-This file acknowledges the major libraries and tools used directly in this project. It may not list every transitive dependency, but each one is appreciated.
+## Running NoteWise
 
-## Core Runtime Dependencies
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp): video metadata and captions
+- [youtube-transcript-api](https://github.com/jdepoix/youtube-transcript-api): caption fallback
+- [Deno](https://deno.com/) and [Node.js](https://nodejs.org/): JavaScript runtime for yt-dlp
+- [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk): the MCP server
+- [Typer](https://github.com/fastapi/typer): the command line
+- [Pydantic](https://github.com/pydantic/pydantic): validation and schemas
+- [Requests](https://github.com/psf/requests): HTTP
 
-- [LiteLLM](https://github.com/BerriAI/litellm) - unified LLM provider interface
-- [Typer](https://github.com/tiangolo/typer) - CLI framework
-- [Rich](https://github.com/Textualize/rich) - terminal UI and formatting
-- [aiolimiter](https://github.com/mjpieters/aiolimiter) - async rate limiting
-- [SQLAlchemy](https://github.com/sqlalchemy/sqlalchemy) - database ORM and persistence
-- [Pydantic](https://github.com/pydantic/pydantic) - validation and typed models
-- [pydantic-settings](https://github.com/pydantic/pydantic-settings) - settings and environment config
-- [structlog](https://github.com/hynek/structlog) - structured logging
+## Exports
 
-## Build, Packaging, and Quality Tooling
+- [markdown-it-py](https://github.com/executablebooks/markdown-it-py): Markdown rendering
+- [nh3](https://github.com/messense/nh3): HTML sanitizing
+- [python-docx](https://github.com/python-openxml/python-docx) and [html2docx](https://github.com/erezlife/html2docx): DOCX files
+- [latex2mathml](https://github.com/roniemartinez/latex2mathml): mathematics
+- [Pygments](https://pygments.org/): code highlighting
 
-- [uv](https://github.com/astral-sh/uv) - dependency and environment management
-- [Hatchling](https://github.com/pypa/hatch) - package build backend
-- [Ruff](https://github.com/astral-sh/ruff) - linting and formatting
-- [ty](https://github.com/astral-sh/ty) - static type checking
-- [pre-commit](https://github.com/pre-commit/pre-commit) - local quality automation
-- [Bandit](https://github.com/PyCQA/bandit) - security checks
-- [Deptry](https://github.com/fpgmaas/deptry) - dependency hygiene checks
+## Building and testing
 
-## Testing Stack
+- [uv](https://github.com/astral-sh/uv), [Ruff](https://github.com/astral-sh/ruff) and [ty](https://github.com/astral-sh/ty)
+- [pytest](https://github.com/pytest-dev/pytest), [pytest-cov](https://github.com/pytest-dev/pytest-cov) and [Hypothesis](https://github.com/HypothesisWorks/hypothesis)
+- [import-linter](https://github.com/seddonym/import-linter), [Poe the Poet](https://github.com/nat-n/poethepoet) and [pre-commit](https://github.com/pre-commit/pre-commit)
 
-- [pytest](https://github.com/pytest-dev/pytest) - test framework
-- [pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio) - async test support
-- [pytest-cov](https://github.com/pytest-dev/pytest-cov) - coverage reporting
-- [pytest-mock](https://github.com/pytest-dev/pytest-mock) - mocking helpers
-- [pytest-xdist](https://github.com/pytest-dev/pytest-xdist) - parallel test execution
-
-## Thank You
-
-To all maintainers, reviewers, and contributors in the open-source ecosystem: thank you for your work.
-
-If you maintain one of these projects and would like your name, organization, or preferred project link represented differently, please open an issue or pull request.
+If you maintain one of these and want it described differently, please open an issue.

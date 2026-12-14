@@ -1,0 +1,47 @@
+---
+title: "Quizzes"
+description: "Ask your agent for a multiple-choice quiz from the same video. NoteWise saves it beside the notes, where you can export it like any document."
+---
+
+A quiz is a Markdown file of multiple-choice questions, with answers and explanations, written by your agent about the whole video.
+
+## Setup
+
+```text
+Make a quiz for these notes
+```
+
+The skill asks for 10 to 15 questions with four options, an answer and an explanation. Ask for another number if you like. It is saved as `<title>_quiz.md`. This is the first question of a three question quiz made for the example video:
+
+```markdown 9.1 Uniform Circular Motion_quiz.md
+**Q1.** An object moves on a circle at constant speed. What is true of its acceleration?
+
+A) It is zero because the speed does not change
+B) It is not zero because the direction of the velocity changes
+C) It points tangent to the circle
+D) It points away from the centre
+
+**Answer: B)**
+**Explanation:** Velocity is a vector, so a change of direction alone is an acceleration.
+```
+
+## Saving
+
+The agent saves it with `save_note` using `kind="quiz"` and no part. From a shell:
+
+```bash
+notewise save emrHcqEvXpw --kind quiz --file quiz.md --json
+```
+
+```json
+{
+  "schema_version": 1,
+  "video_id": "emrHcqEvXpw",
+  "kind": "quiz",
+  "part": null,
+  "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion_quiz.md",
+  "missing_parts": []
+}
+```
+
+To replace a quiz, ask for it: the previous one is kept as `.bak`. To print it, see [Export](/use/export).

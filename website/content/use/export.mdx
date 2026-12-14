@@ -1,0 +1,92 @@
+---
+title: "Export"
+description: "Export NoteWise notes and quizzes to a self-contained HTML page, a PDF printed by your own browser, or a Word document, and handle the fallbacks."
+---
+
+Export turns saved notes or a quiz into HTML, PDF or DOCX beside the Markdown.
+
+## Setup
+
+<Tabs>
+  <Tab title="Ask your agent">
+    ```text
+    Export the notes as HTML, PDF and DOCX
+    ```
+  </Tab>
+  <Tab title="Command line">
+    ```bash
+    notewise export emrHcqEvXpw --format html --format pdf --format docx --json
+    notewise export emrHcqEvXpw --kind quiz --format pdf --json
+    ```
+  </Tab>
+</Tabs>
+
+```json
+{
+  "schema_version": 1,
+  "video_id": "emrHcqEvXpw",
+  "kind": "notes",
+  "exports": [
+    { "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion.html", "fmt": "html", "warnings": [] },
+    { "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion.pdf", "fmt": "pdf", "warnings": [] },
+    { "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion.docx", "fmt": "docx", "warnings": [] }
+  ]
+}
+```
+
+A document must be saved first: finalize the notes, or save the quiz. Exports are written beside the Markdown and replace earlier exports without asking.
+
+| Format | What you get                                                                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `html` | One file with highlighted code, math, footnotes, a dark mode and a contents list when there are three or more headings. No scripts, no remote resources |
+| `pdf`  | The HTML page printed by your browser, with page numbers                                                                                                |
+| `docx` | A Word document                                                                                                                                         |
+
+<Frame caption="The HTML export of the example notes">
+  <img
+    className="block dark:hidden"
+    src="/img/export-light.png"
+    alt="HTML export with a contents list, section timestamps and equations, light theme"
+  />
+  <img
+    className="hidden dark:block"
+    src="/img/export-dark.png"
+    alt="HTML export with a contents list, section timestamps and equations, dark theme"
+  />
+</Frame>
+
+Links to web pages are kept. Relative links are dropped, and images become links.
+
+| Field      | Required | Description                 |
+| ---------- | -------- | --------------------------- |
+| `video_id` | Yes      | The video                   |
+| `formats`  | Yes      | `html`, `pdf`, `docx`       |
+| `kind`     | No       | `notes` (default) or `quiz` |
+
+## PDF
+
+PDF export runs Edge, Chrome or Chromium headless with network access blocked. Set `NOTEWISE_BROWSER` to a name or path to choose one.
+
+If no browser is found or printing fails, you get the HTML file and a warning. `fmt` says what was really written:
+
+```json
+{
+  "schema_version": 1,
+  "video_id": "emrHcqEvXpw",
+  "kind": "notes",
+  "exports": [
+    {
+      "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion.html",
+      "fmt": "html",
+      "warnings": [
+        "PDF not created: no Edge, Chrome or Chromium was found (NOTEWISE_BROWSER overrides). Saved HTML instead; open it in a browser and print it to PDF."
+      ]
+    }
+  ]
+}
+```
+
+## Problems
+
+- `not_found`: there is no saved document to export yet.
+- `export_failed`: a file could not be written. Close it if it is open, then retry.

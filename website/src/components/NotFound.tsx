@@ -1,30 +1,28 @@
-import { Link } from "@tanstack/react-router";
-import { FineIcon } from "@/ui/FineIcon";
+import { Page } from "./Page";
+
+const PLACES = [
+  ["Home", "/", "What NoteWise is and what it makes."],
+  ["Install", "/install", "Commands for every system."],
+  ["Documentation", "/docs", "Agents, commands, tools and errors."],
+] as const;
 
 export function NotFound() {
   return (
-    <main
-      id="main-content"
-      className="flex min-h-screen items-center justify-center bg-background px-5"
-    >
-      <div className="max-w-md text-center">
-        <span className="t-eyebrow">Error · 404</span>
-        <h1 className="mt-4 t-h1 text-[clamp(48px,9vw,88px)]">
-          Wrong <em className="text-stamp">page</em>.
-        </h1>
-        <p className="mt-5 t-body">
-          That link is stale or was never real. The rest of the site still is.
-        </p>
-        <div className="mt-8 flex justify-center">
-          <Link
-            to="/"
-            className="hover-feedback inline-flex items-center gap-2 rounded-full border border-transparent bg-foreground px-5 py-3 t-btn text-background sm:py-2.5"
-          >
-            Back to NoteWise
-            <FineIcon name="arrow" size={14} />
-          </Link>
-        </div>
+    <Page>
+      <div className="hero">
+        <h1>Page not found</h1>
+        <p className="lede">Nothing lives at this address. Try one of these, or press Ctrl K.</p>
       </div>
-    </main>
+      <ul className="cards">
+        {PLACES.map(([name, href, text]) => (
+          <li key={href}>
+            <a href={href}>
+              <strong>{name}</strong>
+              <span>{text}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Page>
   );
 }

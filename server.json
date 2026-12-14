@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.whoisjayd/notewise",
+  "title": "NoteWise",
+  "description": "Fetch video transcripts and save, check and export study notes written by your agent.",
+  "websiteUrl": "https://notewise.click",
+  "repository": {
+    "url": "https://github.com/whoisjayd/notewise",
+    "source": "github"
+  },
+  "version": "2.0.0-dev.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "notewise",
+      "version": "2.0.0-dev.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "NOTEWISE_OUTPUT_DIR",
+          "description": "Folder where notes and exports are written.",
+          "format": "filepath",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

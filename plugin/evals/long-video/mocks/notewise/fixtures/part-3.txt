@@ -1,0 +1,3 @@
+Part 3 of 3.
+[47:15] stale-while-revalidate serves the old copy while fetching a new one
+[58:30] the vary header splits the cache by request header, and vary star makes a response effectively uncacheable

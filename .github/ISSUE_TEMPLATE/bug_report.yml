@@ -1,129 +1,48 @@
-name: Bug Report
-description: Report a reproducible bug in notewise
-title: "[Bug]: "
-labels: ["type:bug", "triage"]
+name: Bug report
+description: Something does not work as documented
+title: "bug: "
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting this. Please provide enough detail for us to reproduce quickly.
-  - type: checkboxes
-    id: preflight
-    attributes:
-      label: Pre-flight Checklist
-      options:
-        - label: I searched existing issues and did not find a duplicate.
-          required: true
-        - label: I read the README and relevant docs first.
-          required: true
-        - label: I removed sensitive information (API keys, personal data) from logs.
-          required: true
+        Do not report security problems here. Use the private reporting described in SECURITY.md.
   - type: textarea
-    id: reproduction
+    id: steps
     attributes:
-      label: Reproduction Steps
-      description: Exact steps and input used to trigger the issue.
-      placeholder: |
-        1. Run: notewise process "..."
-        2. Observe: ...
-        3. Expected: ...
+      label: Steps to reproduce
+      description: The exact commands, or what you asked your agent to do.
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Expected Behavior
-      description: What should have happened?
+      label: What you expected
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: Actual Behavior
-      description: What happened instead?
-    validations:
-      required: true
-  - type: input
-    id: version
-    attributes:
-      label: Version
-      description: Output of `notewise version`
-      placeholder: notewise version 1.2.1
-    validations:
-      required: true
-  - type: input
-    id: python
-    attributes:
-      label: Python Version
-      description: Output of `python --version`
-      placeholder: Python 3.12.8
-    validations:
-      required: true
-  - type: input
-    id: os
-    attributes:
-      label: Operating System
-      description: OS and version
-      placeholder: Windows 11 / macOS 15 / Ubuntu 24.04
-    validations:
-      required: true
-  - type: input
-    id: model
-    attributes:
-      label: Model Used
-      description: Model configured or passed with `-m`
-      placeholder: gemini/gemini-2.5-flash
-  - type: dropdown
-    id: area
-    attributes:
-      label: Area
-      description: Which part of the project is affected?
-      options:
-        - area:core
-        - area:youtube
-        - area:llm
-        - area:cli
-        - area:docs
-        - area:tests
-        - area:devops
-    validations:
-      required: true
-  - type: dropdown
-    id: severity
-    attributes:
-      label: Severity
-      description: Impact level of this bug
-      options:
-        - severity:low
-        - severity:medium
-        - severity:high
-        - severity:critical
-    validations:
-      required: true
-  - type: dropdown
-    id: priority
-    attributes:
-      label: Priority
-      description: How urgently should this be handled?
-      options:
-        - priority:low
-        - priority:medium
-        - priority:high
-        - priority:critical
+      label: What happened
+      description: Include the error code, message and hint if there was one.
     validations:
       required: true
   - type: textarea
-    id: logs
+    id: doctor
     attributes:
-      label: Log Output
-      description: Paste relevant sanitized logs or traceback.
+      label: Output of `notewise doctor`
+      description: Check it for anything private before pasting.
       render: shell
-  - type: textarea
-    id: config
+    validations:
+      required: true
+  - type: input
+    id: client
     attributes:
-      label: Relevant Config (Sanitized)
-      description: Optional. Include non-sensitive values from `~/.notewise/config.env`.
-      placeholder: |
-        DEFAULT_MODEL=...
-        MAX_CONCURRENT_VIDEOS=...
-        OUTPUT_DIR=...
+      label: Agent or client, with version
+      placeholder: Claude Code 2.1, Codex CLI, plain terminal
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: From ~/.notewise/logs/notewise.log. Remove anything private.
+      render: shell

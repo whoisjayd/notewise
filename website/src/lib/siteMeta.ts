@@ -1,8 +1,8 @@
 export const SITE_URL = "https://notewise.click";
 export const SITE_NAME = "NoteWise";
-export const SITE_TITLE = "NoteWise — YouTube videos into study notes you actually keep";
+export const SITE_TITLE = "NoteWise: lecture notes your coding agent writes, with nothing skipped";
 export const SITE_DESCRIPTION =
-  "A terminal-native CLI that turns YouTube videos and playlists into hierarchical Markdown study notes, quizzes, transcripts, and PDF / DOCX / HTML exports — through the LLM provider you already pay for.";
+  "A local MCP server, Agent Skill and CLI. It fetches a video's captions part by part, saves what your coding agent writes, and will not assemble the document until every part has a section. No API key.";
 export const GITHUB_URL = "https://github.com/whoisjayd/notewise";
 export const PYPI_URL = "https://pypi.org/project/notewise/";
 export const DOCS_URL = `${SITE_URL}/docs`;

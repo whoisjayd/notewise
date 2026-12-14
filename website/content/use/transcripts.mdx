@@ -1,0 +1,97 @@
+---
+title: "Transcripts"
+description: "Import your own SRT, VTT, TXT or pasted transcript when a video has no captions, YouTube blocks the request, or the source is not on YouTube."
+---
+
+A transcript you supply, as a file or pasted text, replaces the captions NoteWise would have fetched.
+
+## Setup
+
+<Tabs>
+  <Tab title="Ask your agent">
+    ```text
+    Write notes from ./angular-acceleration.vtt, titled "10.2 Angular Acceleration", for the video https://www.youtube.com/watch?v=prCwfSiWuq0
+    ```
+  </Tab>
+  <Tab title="Command line">
+    ```bash
+    notewise import angular-acceleration.vtt --title "10.2 Angular Acceleration" \
+      --url https://www.youtube.com/watch?v=prCwfSiWuq0 --json
+    ```
+  </Tab>
+</Tabs>
+
+```json
+{
+  "schema_version": 1,
+  "video_id": "prCwfSiWuq0",
+  "title": "10.2 Angular Acceleration",
+  "url": "https://www.youtube.com/watch?v=prCwfSiWuq0",
+  "duration": 377.03,
+  "chapters": [],
+  "languages": [],
+  "language": "und",
+  "part_count": 1,
+  "saved_parts": []
+}
+```
+
+From here the steps are the same as for [any video](/use/notes). The language is `und` (undetermined), and there are no chapters, because the file carries neither.
+
+To paste text instead, give it to your agent. The `import_transcript` tool takes `text` in place of `path`.
+
+| Field            | Required         | Description                      |
+| ---------------- | ---------------- | -------------------------------- |
+| `title`          | Yes              | Title of the notes               |
+| `path` or `text` | Yes, one of them | A file, or the pasted transcript |
+| `url`            | No               | The video it belongs to          |
+
+## Without a link
+
+Without `--url` the same file gets an id made from its content:
+
+```json
+{
+  "schema_version": 1,
+  "video_id": "local-f2878414c51",
+  "title": "Angular acceleration from captions",
+  "url": "",
+  "duration": 377.03,
+  "chapters": [],
+  "languages": [],
+  "language": "und",
+  "part_count": 1,
+  "saved_parts": []
+}
+```
+
+| With `--url`                                        | Without            |
+| --------------------------------------------------- | ------------------ |
+| Uses the YouTube video id                           | Uses a `local-` id |
+| Headings can link to moments, if the file has times | No links           |
+
+Plain text has no times, so it gets no timestamp links even with a link.
+
+## Files
+
+- `.srt`, `.vtt` or `.txt`
+- UTF-8, up to 5 MB
+- A regular file, not a symbolic link
+
+## Problems
+
+```json
+{
+  "schema_version": 1,
+  "error": {
+    "code": "not_found",
+    "message": "No such file: cap.en.vtt",
+    "hint": "",
+    "retryable": false
+  }
+}
+```
+
+- Importing the same content again returns the same `video_id` with its saved sections.
+- If sections are saved for a video and the new transcript would split differently, the import is refused, so sections keep matching.
+- A transcript in a language you did not expect is imported as it is. Tell your agent which language to write in.

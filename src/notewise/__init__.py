@@ -1,3 +1,6 @@
-"""NoteWise package."""
+"""NoteWise: study notes from video transcripts, written by your coding agent."""
 
-__version__ = "1.8.1"
+from importlib.metadata import version
+
+
+__version__ = version("notewise")
