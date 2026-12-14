@@ -536,6 +536,12 @@
           "description": "Assemble even if parts are missing.",
           "title": "Allow Gaps",
           "type": "boolean"
+        },
+        "overwrite": {
+          "default": false,
+          "description": "Rebuild over an edited document. Ask the user first.",
+          "title": "Overwrite",
+          "type": "boolean"
         }
       },
       "required": [

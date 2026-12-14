@@ -182,12 +182,14 @@ class PlaylistService:
         return JobItem(item.video_id, title, status, error)
 
     def _status(self, video: VideoInfo | None, stored: ItemStatus) -> ItemStatus:
-        if video is not None:
-            if self._notes.read_document(video, NoteKind.NOTES) is not None:
-                return ItemStatus.DONE
-            if self._notes.read_parts(video):
-                return ItemStatus.IN_PROGRESS
-        return ItemStatus.FAILED if stored is ItemStatus.FAILED else ItemStatus.PENDING
+        if video and self._notes.read_document(video, NoteKind.NOTES) is not None:
+            return ItemStatus.DONE
+        # Marked by the user or agent, so saved sections do not bring it back.
+        if stored is ItemStatus.FAILED:
+            return ItemStatus.FAILED
+        if video and self._notes.read_parts(video):
+            return ItemStatus.IN_PROGRESS
+        return ItemStatus.PENDING
 
 
 def _job_id(source: str) -> str:

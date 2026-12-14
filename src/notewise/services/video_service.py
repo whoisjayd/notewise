@@ -186,12 +186,12 @@ class VideoService:
         url: str | None = None,
     ) -> VideoOverview:
         """Cache a transcript the user supplied as a file or as pasted text."""
-        name = " ".join(title.split())
+        name = " ".join(_valid_unicode(title).split())
         if not name:
             raise AppError(
                 ErrorCode.INVALID_INPUT, "The title is empty.", hint="Pass a title."
             )
-        content = self._read_source(path, text)
+        content = _valid_unicode(self._read_source(path, text))
         segments = parse_subtitles(content)
         if not segments:
             raise AppError(
@@ -282,6 +282,11 @@ class VideoService:
                 sorted(part.index for part in parts if part.index in saved)
             ),
         )
+
+
+def _valid_unicode(value: str) -> str:
+    """Replace unpaired surrogates, which cannot be stored or sent."""
+    return value.encode(errors="replace").decode()
 
 
 def _import_id(url: str | None, content: str) -> str:

@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 import anyio.from_thread
 from mcp.server.mcpserver import MCPServer
-from mcp_types import ToolAnnotations
+from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from notewise.container import Container
@@ -136,9 +136,13 @@ def _note_tools(container: Container) -> tuple[Registration, ...]:
         allow_gaps: Annotated[
             bool, Field(description="Assemble even if parts are missing.")
         ] = False,
+        overwrite: Annotated[
+            bool,
+            Field(description="Rebuild over an edited document. Ask the user first."),
+        ] = False,
     ) -> FinalizedNote:
         """Check every part has a section and assemble the final document."""
-        return notes.finalize_note(video_id, allow_gaps)
+        return notes.finalize_note(video_id, allow_gaps, overwrite)
 
     def export_note(
         video_id: VideoId,

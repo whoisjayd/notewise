@@ -4,6 +4,7 @@ import urllib.request
 from io import BytesIO
 from pathlib import Path
 
+import docx
 import pytest
 from docx import Document
 
@@ -202,3 +203,41 @@ def test_docx_conversion_errors_become_app_errors(monkeypatch):
         render_docx("x", "T")
 
     assert raised.value.code is ErrorCode.EXPORT_FAILED
+
+
+def test_docx_numbers_each_list_from_one_and_repeats_no_link(tmp_path):
+    markdown = (
+        "## A ([1:05](https://example.com/?t=65s))\n\n1. one\n\n## B\n\n1. two[^1]\n\n"
+        "## C\n\n[^1]: Source, <https://example.com/s>\n"
+    )
+
+    result = DocumentExporter().export(
+        markdown, title="T", stem=tmp_path / "T", fmt=ExportFormat.DOCX
+    )
+    document = docx.Document(str(result.path))
+    numbers = [
+        p._p.pPr.numPr.numId.val
+        for p in document.paragraphs
+        if p.style.name == "List Number"
+    ]
+    text = "\n".join(p.text for p in document.paragraphs)
+
+    assert len(set(numbers)) == 3
+    assert text.count("https://example.com/s") == 1
+    assert "#h-" not in text
+    assert "#fn" not in text
+    assert "?t=65s" not in text
+    assert round(document.sections[0].page_width.mm) == 210
+
+
+def test_docx_keeps_the_heading_that_follows_a_table(tmp_path):
+    markdown = "| a | b |\n|-|-|\n| 1 | 2 |\n\n## Next\n\ntext\n"
+
+    result = DocumentExporter().export(
+        markdown, title="T", stem=tmp_path / "T", fmt=ExportFormat.DOCX
+    )
+    document = docx.Document(str(result.path))
+    paragraphs = [(p.style.name, p.text) for p in document.paragraphs]
+
+    assert paragraphs == [("Heading 2", "Next"), ("Normal", "text")]
+    assert document.tables[0].rows[0].cells[0].paragraphs[0].runs[0].bold

@@ -18,6 +18,8 @@ from notewise.domain.models import (
     Transcript,
     VideoInfo,
 )
+from notewise.infrastructure.note_store import FileNoteStore
+from notewise.infrastructure.sqlite_repository import SqliteRepository
 
 
 # The real parser is written separately; services only need the name to exist.
@@ -162,3 +164,18 @@ def cached(repository):
     repository.save_video(make_video())
     repository.save_transcript(make_transcript())
     return repository
+
+
+# The contract tests run each expectation against the fake and the real adapter.
+@pytest.fixture(params=["fake", "sqlite"])
+def any_repository(request, tmp_path):
+    if request.param == "fake":
+        return FakeRepository()
+    return SqliteRepository(tmp_path / "state.db")
+
+
+@pytest.fixture(params=["fake", "files"])
+def any_notes(request, tmp_path):
+    if request.param == "fake":
+        return FakeNotes()
+    return FileNoteStore(tmp_path / "notes")

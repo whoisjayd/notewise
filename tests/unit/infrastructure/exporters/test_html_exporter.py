@@ -1,4 +1,5 @@
 # ruff: noqa: RUF001 - right-to-left sample text
+import time
 from html.parser import HTMLParser
 
 import pytest
@@ -173,3 +174,61 @@ def test_characters_no_format_can_store_are_removed():
 
     assert body.encode()
     assert "\x0b" not in body
+
+
+def test_a_long_dollar_run_renders_quickly():
+    started = time.perf_counter()
+
+    html = render_body("$" * 100_000)
+
+    assert html.count("$") == 100_000
+    assert time.perf_counter() - started < 2
+
+
+def test_footnotes_link_both_ways():
+    body = render_body("Claim.[^1]\n\n[^1]: Source, <https://example.com/s>")
+
+    assert 'href="#fn1"' in body
+    assert 'id="fn1"' in body
+    assert 'href="https://example.com/s"' in body
+
+
+def test_contents_lists_sections_once():
+    markdown = "# T\n\n## One (1:05)\n\n### Two\n\n### Check\n\n## Three\n\n### Check\n"
+
+    body = render_body(markdown)
+
+    assert body.index("</h1>") < body.index('class="contents"') < body.index("<h2")
+    assert '<a href="#h-1"' in body
+    assert ">One</a>" in body
+    assert ">Check</a>" not in body
+
+
+def test_a_heading_timestamp_loses_its_brackets():
+    body = render_body("## Trees ([1:05](https://example.com/?t=65s))")
+
+    assert "Trees\u2003<a " in body
+    assert ">1:05</a></h2>" in body
+
+
+def test_short_documents_have_no_contents():
+    assert "contents" not in render_body("# T\n\n## One\n\ntext")
+
+
+def test_comments_are_not_printed():
+    body = render_body("text\n\n<!-- notewise:draft -->\n\n```\n<!-- code -->\n```")
+
+    assert "notewise" not in body
+    assert "&lt;!-- code --&gt;" in body
+
+
+@pytest.mark.parametrize("target", ["other.html", "//evil.test", "#top", "file:///x"])
+def test_only_web_links_and_own_anchors_survive(target):
+    assert "href" not in render_body(f"[x]({target})")
+
+
+def test_a_repeated_footnote_keeps_its_plain_number():
+    body = render_body("a[^1] b[^1]\n\n[^1]: Source.\n")
+
+    assert body.count("[1]") == 2
+    assert "[1:1]" not in body

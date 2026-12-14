@@ -150,3 +150,14 @@ def test_get_job_rejects_a_bad_cursor(service, cursor):
         service.get_job(job_id, cursor)
 
     assert caught.value.code is ErrorCode.INVALID_INPUT
+
+
+def test_a_started_video_marked_failed_stays_skipped(service, repository, notes):
+    job_id = service.open_job(f"{FIRST}\n{SECOND}").job_id
+    repository.save_video(VideoInfo(FIRST, "One"))
+    notes.parts[FIRST] = {1: "section"}
+
+    job = service.mark_failed(job_id, FIRST, "blocked")
+
+    assert statuses(job)[0] is ItemStatus.FAILED
+    assert job.next_video_id == SECOND
