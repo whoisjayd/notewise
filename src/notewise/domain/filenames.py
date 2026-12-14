@@ -1,6 +1,7 @@
 """Cross-platform file names. Compatible with the names 1.x wrote."""
 
 import re
+import unicodedata
 
 
 MAX_COMPONENT_LENGTH = 100
@@ -12,6 +13,8 @@ _RESERVED = re.compile(r"(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)", re.IGNORECA
 def sanitize_filename(name: str) -> str:
     """Return one safe path component, never empty and never a device name."""
     cleaned = _INVALID.sub("", name)
+    # APFS refuses names holding unassigned code points; no system needs them.
+    cleaned = "".join(c for c in cleaned if unicodedata.category(c) not in {"Cn", "Cs"})
     cleaned = _WHITESPACE.sub(" ", cleaned).strip().rstrip(".")
     if _RESERVED.match(cleaned):
         cleaned = f"_{cleaned}"

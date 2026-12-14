@@ -8,7 +8,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from notewise.domain.errors import AppError, ErrorCode
-from notewise.domain.filenames import utf16_length
+from notewise.domain.filenames import sanitize_filename, utf16_length
 from notewise.domain.models import NoteKind, Part, VideoInfo
 from notewise.infrastructure import note_store
 from notewise.infrastructure.note_store import MANIFEST_NAME, FileNoteStore
@@ -248,3 +248,9 @@ def test_reading_waits_out_a_brief_lock(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "read_bytes", locked_twice)
 
     assert note_store._read_text(path) == "text"
+
+
+def test_unassigned_characters_are_left_out_of_names():
+    # macOS refuses to create a file whose name holds one.
+    assert sanitize_filename("a\U00018cd6b￾") == "ab"
+    assert sanitize_filename("\U00018cd6") == "untitled"
