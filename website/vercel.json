@@ -3,10 +3,96 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/start/install",
+      "destination": "/docs",
+      "permanent": true
+    },
+    {
+      "source": "/start/quickstart",
+      "destination": "/docs",
+      "permanent": true
+    },
+    {
+      "source": "/use/process",
+      "destination": "/docs/use/notes",
+      "permanent": true
+    },
+    {
+      "source": "/use/playlists-batches",
+      "destination": "/docs/use/playlists",
+      "permanent": true
+    },
+    {
+      "source": "/use/private-docker",
+      "destination": "/docs/migrate",
+      "permanent": true
+    },
+    {
+      "source": "/config/configuration",
+      "destination": "/docs/reference/configuration",
+      "permanent": true
+    },
+    {
+      "source": "/config/oauth",
+      "destination": "/docs/migrate",
+      "permanent": true
+    },
+    {
+      "source": "/config/providers",
+      "destination": "/docs/migrate",
+      "permanent": true
+    },
+    {
+      "source": "/operate/commands",
+      "destination": "/docs/reference/cli",
+      "permanent": true
+    },
+    {
+      "source": "/operate/cache-logs-history",
+      "destination": "/docs/reference/files",
+      "permanent": true
+    },
+    {
+      "source": "/operate/troubleshooting",
+      "destination": "/docs/troubleshooting",
+      "permanent": true
+    },
+    {
+      "source": "/understand/pipeline-output",
+      "destination": "/docs/reference/files",
+      "permanent": true
+    },
+    {
+      "source": "/understand/storage-events",
+      "destination": "/docs/reference/files",
+      "permanent": true
+    },
+    {
+      "source": "/understand/development",
+      "destination": "/docs/reference/contributing",
+      "permanent": true
+    },
+    {
+      "source": "/understand/website-docs",
+      "destination": "/docs/reference/contributing",
+      "permanent": true
     }
   ]
 }
