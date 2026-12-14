@@ -289,3 +289,16 @@ def test_the_running_installation_wins_over_an_older_one_on_path(tmp_path):
     )
 
     assert server_command(env) == (str(Path("new/notewise").absolute()), "mcp")
+
+
+@pytest.mark.parametrize("newline", [b"\r\n", b"\n"])
+def test_a_config_file_keeps_its_line_endings(tmp_path, newline):
+    path = tmp_path / ".cursor" / "mcp.json"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(newline.join([b"{", b'  "mcpServers": {}', b"}", b""]))
+
+    setup(environment(tmp_path), "cursor")
+
+    written = path.read_bytes()
+    assert b"notewise" in written
+    assert written.count(b"\n") == written.count(newline)

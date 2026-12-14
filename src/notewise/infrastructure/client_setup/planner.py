@@ -401,7 +401,11 @@ def _write_config(path: Path, content: str) -> None:
     # Write through a link: dotfile managers keep configs elsewhere.
     real = path.resolve()
     real.parent.mkdir(parents=True, exist_ok=True)
-    _replace(real, content.encode(), _mode(real))
+    data = content.encode()
+    # Read as text, so restore the Windows line endings the file had.
+    if real.is_file() and b"\r\n" in real.read_bytes():
+        data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    _replace(real, data, _mode(real))
 
 
 def _replace(path: Path, data: bytes, mode: int) -> None:
