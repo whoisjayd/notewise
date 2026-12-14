@@ -5,7 +5,6 @@
   "packages": {
     ".": {
       "package-name": "notewise",
-      "release-as": "2.0.0",
       "extra-files": [
         { "type": "toml", "path": "uv.lock", "jsonpath": "$.package[?(@.name.value=='notewise')].version" },
         { "type": "json", "path": "server.json", "jsonpath": "$.version" },
