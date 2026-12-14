@@ -111,7 +111,7 @@ def test_corrupt_file(tmp_path):
     ],
 )
 def test_journal_mode_follows_the_sqlite_version(path, monkeypatch, version, safe):
-    monkeypatch.setattr(sqlite3, "sqlite_version_info", version)
+    monkeypatch.setattr(sqlite_repository.sqlite3, "sqlite_version_info", version)
 
     SqliteRepository(path)
 
@@ -161,3 +161,8 @@ def test_status_of_an_unknown_item(repository):
         repository.set_item_status("j1", "a", ItemStatus.DONE)
 
     assert caught.value.code is ErrorCode.NOT_FOUND
+
+
+def test_state_uses_a_current_sqlite():
+    # Python bundles whatever it was built with.
+    assert sqlite_repository.sqlite3.sqlite_version_info >= (3, 51, 3)

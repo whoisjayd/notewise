@@ -1,11 +1,11 @@
 """Cache and job state in one SQLite file."""
 
 import json
-import sqlite3
 from collections.abc import Generator
 from contextlib import closing, contextmanager, suppress
 from dataclasses import asdict
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from notewise.domain.errors import AppError, ErrorCode
 from notewise.domain.models import (
@@ -18,6 +18,16 @@ from notewise.domain.models import (
     Transcript,
     VideoInfo,
 )
+
+
+# sqlean is the same interface over a current SQLite. It has no Windows ARM build.
+if TYPE_CHECKING:
+    import sqlite3
+else:
+    try:
+        import sqlean as sqlite3
+    except ImportError:
+        import sqlite3
 
 
 _BUSY_TIMEOUT_MS = 5000
@@ -53,7 +63,7 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
 
 
 class SqliteRepository:
-    """Repository backed by stdlib ``sqlite3``, one connection per operation."""
+    """Repository backed by SQLite, one connection per operation."""
 
     def __init__(self, db_path: Path) -> None:
         self._path = db_path

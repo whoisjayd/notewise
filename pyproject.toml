@@ -26,6 +26,9 @@ dependencies = [
     "anyio>=4.9",
     "mcp>=2.3,<3",
     "pydantic>=2.13",
+    # A current SQLite: the one inside Python can be years behind on fixes.
+    # No build for Windows on ARM, which keeps the standard library's.
+    "sqlean.py>=3.55.0; sys_platform != 'win32' or platform_machine != 'ARM64'",
     # 0.29 parses options with pydantic, whose compiled core `notewise update`
     # could then not replace on Windows.
     "typer>=0.27,<0.29",
@@ -72,9 +75,10 @@ dev = [
 
 [tool.uv]
 # Give new releases a week to be caught before adopting them. yt-dlp is exempt
-# because an old version stops working when the site changes.
+# because an old version stops working when the site changes. The sqlean-py date
+# lets 3.55.0 in early; drop that entry once it is older than a week.
 exclude-newer = "7 days"
-exclude-newer-package = { yt-dlp = false, yt-dlp-ejs = false }
+exclude-newer-package = { sqlean-py = "2026-12-09T00:00:00Z", yt-dlp = false, yt-dlp-ejs = false }
 
 [tool.ruff]
 line-length = 88
@@ -155,7 +159,7 @@ name = "domain and services stay free of I/O libraries"
 type = "forbidden"
 source_modules = ["notewise.domain", "notewise.services"]
 forbidden_modules = [
-    "mcp", "typer", "sqlite3", "subprocess", "yt_dlp", "youtube_transcript_api",
+    "mcp", "typer", "sqlite3", "sqlean", "subprocess", "yt_dlp", "youtube_transcript_api",
     "markdown_it", "nh3", "docx",
 ]
 
