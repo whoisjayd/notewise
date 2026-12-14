@@ -9,7 +9,8 @@ import typer
 
 from notewise import __version__
 from notewise.cli.output import emit, emit_error
-from notewise.container import Container, build_container
+from notewise.cli.setup import doctor, setup
+from notewise.cli.update import update
 from notewise.domain.errors import AppError, ErrorCode
 from notewise.domain.models import ExportFormat, NoteKind
 from notewise.services.note_service import MAX_MARKDOWN_BYTES
@@ -17,6 +18,8 @@ from notewise.services.note_service import MAX_MARKDOWN_BYTES
 
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
+
+    from notewise.container import Container
 
 
 app = typer.Typer(
@@ -37,10 +40,14 @@ Kind = Annotated[NoteKind, typer.Option(help="Which document.")]
 
 
 def _run(
-    action: Callable[[Container], "DataclassInstance | dict[str, Any]"],
+    action: Callable[["Container"], "DataclassInstance | dict[str, Any]"],
     *,
     as_json: bool,
 ) -> None:
+    # Imported when needed: ``update`` must run without loading compiled
+    # extensions, which Windows could not then replace.
+    from notewise.container import build_container  # noqa: PLC0415
+
     try:
         emit(action(build_container()), as_json=as_json)
     except AppError as error:
@@ -122,10 +129,16 @@ def save(
 def finalize(
     video_id: VideoId,
     allow_gaps: Annotated[bool, typer.Option(help="Accept missing parts.")] = False,
+    overwrite: Annotated[
+        bool, typer.Option(help="Rebuild over an edited document.")
+    ] = False,
     as_json: Json = False,
 ) -> None:
     """Assemble the saved sections into the final document."""
-    _run(lambda c: c.notes.finalize_note(video_id, allow_gaps), as_json=as_json)
+    _run(
+        lambda c: c.notes.finalize_note(video_id, allow_gaps, overwrite),
+        as_json=as_json,
+    )
 
 
 @app.command()
@@ -175,6 +188,7 @@ def job_fail(
 def mcp() -> None:
     """Run the MCP server on standard input and output."""
     # Imported here so the other commands do not pay for the SDK.
+    from notewise.container import build_container  # noqa: PLC0415
     from notewise.mcp_server.server import create_server  # noqa: PLC0415
 
     try:
@@ -183,6 +197,11 @@ def mcp() -> None:
         sys.stderr.write(f"Error ({error.code}): {error.message}\n")
         raise typer.Exit(1) from error
     create_server(container).run("stdio")
+
+
+app.command()(setup)
+app.command()(doctor)
+app.command()(update)
 
 
 def _read_markdown(source: str) -> str:

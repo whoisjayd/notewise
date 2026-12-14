@@ -40,6 +40,11 @@ def emit(result: "DataclassInstance | dict[str, Any]", *, as_json: bool) -> None
         _write(f"{key}: {_plain(value)}")
 
 
+def emit_text(line: str) -> None:
+    """Print one line of human output."""
+    _write(line)
+
+
 def emit_error(error: AppError, *, as_json: bool) -> int:
     """Print a failure and return its exit code."""
     if as_json:
