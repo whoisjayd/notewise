@@ -1,8 +1,6 @@
 import datetime
 from dataclasses import replace
 
-import pytest
-
 from notewise.infrastructure import diagnostics
 from notewise.infrastructure.client_setup.environment import Environment
 from notewise.infrastructure.diagnostics import Level, run_checks
@@ -46,19 +44,6 @@ def test_problems_are_reported(tmp_path, monkeypatch):
     assert found["PDF export"].level is Level.WARN
     assert found["JavaScript runtime"].level is Level.WARN
     assert "run notewise setup" in found["codex server"].detail
-
-
-@pytest.mark.parametrize(
-    ("found", "level"),
-    [
-        ((3, 51, 3), Level.OK),
-        ((3, 50, 7), Level.OK),
-        ((3, 50, 4), Level.WARN),
-        ((3, 45, 1), Level.WARN),
-    ],
-)
-def test_sqlite_versions(found, level):
-    assert diagnostics._sqlite(found).level is level
 
 
 def test_old_and_unreadable_yt_dlp(monkeypatch):

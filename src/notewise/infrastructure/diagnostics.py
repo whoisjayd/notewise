@@ -3,7 +3,6 @@
 import datetime
 import os
 import shutil
-import sqlite3
 import sys
 import sysconfig
 import tempfile
@@ -23,9 +22,6 @@ from notewise.infrastructure.settings import Settings
 
 
 _STALE_DAYS = 60
-# Releases carrying the fix for the WAL-reset corruption bug.
-_WAL_FIXED = (3, 51, 3)
-_WAL_BACKPORTS = {(3, 50): 7, (3, 44): 6}
 
 
 class Level(StrEnum):
@@ -55,7 +51,6 @@ def run_checks(
         _yt_dlp(datetime.datetime.now(tz=datetime.UTC).date()),
         *(_updates() if online else ()),
         _javascript(env),
-        _sqlite(sqlite3.sqlite_version_info),
         _browser(),
         _writable("home", settings.home),
         _writable("output folder", settings.output_dir),
@@ -105,15 +100,6 @@ def _javascript(env: Environment) -> Check:
 
 def _on_path(program: str, search: str) -> bool:
     return shutil.which(program, path=search) is not None
-
-
-def _sqlite(found: tuple[int, ...]) -> Check:
-    text = ".".join(map(str, found))
-    fixed = _WAL_BACKPORTS.get((found[0], found[1]))
-    if found >= _WAL_FIXED or (fixed is not None and found[2] >= fixed):
-        return Check("SQLite", Level.OK, text)
-    detail = f"{text} has a rare WAL corruption bug; a newer Python fixes it."
-    return Check("SQLite", Level.WARN, detail)
 
 
 def _browser() -> Check:

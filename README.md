@@ -260,7 +260,6 @@ ok    yt-dlp: 2026.12.12
 ok    latest notewise: Up to date.
 ok    latest yt-dlp: Up to date.
 ok    JavaScript runtime: deno
-warn  SQLite: 3.50.4 has a rare WAL corruption bug; a newer Python fixes it.
 ok    PDF export: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
 ok    home: ~/.notewise
 ok    output folder: ~/NoteWise
