@@ -84,7 +84,7 @@ class Step:
 
 def server_command(env: Environment) -> tuple[str, ...]:
     """Return how clients should start the server."""
-    installed = env.which("notewise")
+    installed = env.own or env.which("notewise")
     if installed and not is_throwaway(Path(installed)):
         return (str(Path(installed).absolute()), "mcp")
     uvx = env.which("uvx") or "uvx"

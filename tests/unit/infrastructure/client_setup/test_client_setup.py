@@ -281,3 +281,11 @@ def test_command_falls_back_to_uvx(tmp_path, found):
         "notewise",
         "mcp",
     )
+
+
+def test_the_running_installation_wins_over_an_older_one_on_path(tmp_path):
+    env = Environment(
+        tmp_path, {}, {"notewise": "old/notewise"}.get, own="new/notewise"
+    )
+
+    assert server_command(env) == (str(Path("new/notewise").absolute()), "mcp")
