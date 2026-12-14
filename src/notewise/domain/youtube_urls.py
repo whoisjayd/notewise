@@ -44,8 +44,12 @@ def parse_reference(value: str) -> YouTubeReference:
     if _PLAYLIST_ID.fullmatch(text):
         return YouTubeReference(playlist_id=text)
 
-    parsed = urlparse(text if "://" in text else f"https://{text}")
-    host = (parsed.hostname or "").lower()
+    try:
+        parsed = urlparse(text if "://" in text else f"https://{text}")
+        host = (parsed.hostname or "").lower()
+    except ValueError as error:
+        # Unbalanced IPv6 brackets and look-alike characters in the host.
+        raise _invalid(value) from error
     if parsed.scheme not in {"http", "https"} or not any(
         host == known or host.endswith(f".{known}") for known in _HOSTS
     ):

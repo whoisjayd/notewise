@@ -434,7 +434,11 @@ def _ytdlp_catalog(ydl: YoutubeDL, info: Mapping[str, Any]) -> _Catalog:
 
 
 def _original_language(info: Mapping[str, Any], spoken: list[str]) -> str | None:
-    """Return the spoken language; dubbed videos list several automatic tracks."""
+    """Return the spoken language, or None when the video does not say.
+
+    Several untranslated tracks are dubs or copies of the written subtitles, and
+    their order says nothing about which one was spoken.
+    """
     formats = _mappings(info.get("formats"))
     preferred = max(
         (entry for entry in formats if _text(entry.get("language"))),
@@ -444,7 +448,7 @@ def _original_language(info: Mapping[str, Any], spoken: list[str]) -> str | None
     audio = _text(preferred.get("language"))
     if audio and (not spoken or any(_same_language(code, audio) for code in spoken)):
         return audio
-    return spoken[0] if spoken else None
+    return spoken[0] if len(spoken) == 1 else None
 
 
 def _tracks(value: object) -> dict[str, list[Mapping[str, Any]]]:

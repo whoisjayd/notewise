@@ -151,7 +151,7 @@ class FileNoteStore:
     def _owner(self, stem: str) -> str | None:
         manifest = resolve_inside(self._root, stem, MANIFEST_NAME)
         try:
-            data = json.loads(manifest.read_bytes())
+            data = json.loads(_read_bytes(manifest))
         except (FileNotFoundError, NotADirectoryError, ValueError):
             return None
         owner = data.get("video_id") if isinstance(data, dict) else None
@@ -247,7 +247,14 @@ def _unix_newlines(data: bytes) -> bytes:
 
 
 def _read_text(path: Path) -> str:
-    return _unix_newlines(path.read_bytes()).decode(errors="replace")
+    return _unix_newlines(_read_bytes(path)).decode(errors="replace")
+
+
+def _read_bytes(path: Path) -> bytes:
+    """Read a file that another save may be replacing at this moment."""
+    content: list[bytes] = []
+    retry_locked(lambda: content.append(path.read_bytes()))
+    return content[0]
 
 
 def _save(path: Path, markdown: str, *, overwrite: bool) -> None:

@@ -440,3 +440,13 @@ def test_fallback_requests_have_a_timeout(monkeypatch):
     )
     youtube_client._TimeoutSession().get("https://example.invalid")
     assert seen["timeout"] > 0
+
+
+def test_unknown_spoken_language_prefers_english_over_list_order(fakes):
+    # A talk with translated subtitles repeats them as untranslated captions.
+    captions = {code: track(code) for code in ("ar", "bg", "en")}
+    info = {"subtitles": captions, "automatic_captions": captions}
+
+    transcript, _ = fetch(fakes, info)
+
+    assert (transcript.language, transcript.source.value) == ("en", "manual")

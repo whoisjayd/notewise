@@ -20,7 +20,11 @@ class LocalTranscriptReader:
             AppError: ``NOT_FOUND`` for a missing file, ``INVALID_INPUT`` for a
                 wrong type, a link, an oversized file or text that is not UTF-8.
         """
-        source = Path(path).expanduser()
+        try:
+            source = Path(path).expanduser()
+        except RuntimeError as error:
+            # "~name" for a user with no home folder.
+            raise _invalid(f"Cannot resolve the path: {path}") from error
         if source.suffix.lower() not in _SUFFIXES:
             raise _invalid(f"Only {', '.join(_SUFFIXES)} files can be imported.")
         try:

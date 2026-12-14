@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from notewise.domain.errors import AppError, ErrorCode
@@ -55,3 +57,15 @@ def test_symlink_is_refused(tmp_path):
 
     with pytest.raises(AppError):
         read(tmp_path / "a.txt")
+
+
+def test_a_home_that_cannot_be_found_is_invalid_input(monkeypatch):
+    def fail(_path):
+        raise RuntimeError("Could not determine home directory.")
+
+    monkeypatch.setattr(Path, "expanduser", fail)
+
+    with pytest.raises(AppError) as caught:
+        LocalTranscriptReader().read("~ghost/a.txt")
+
+    assert caught.value.code is ErrorCode.INVALID_INPUT

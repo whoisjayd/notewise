@@ -10,6 +10,7 @@ from hypothesis import strategies as st
 from notewise.domain.errors import AppError, ErrorCode
 from notewise.domain.filenames import utf16_length
 from notewise.domain.models import NoteKind, Part, VideoInfo
+from notewise.infrastructure import note_store
 from notewise.infrastructure.note_store import MANIFEST_NAME, FileNoteStore
 
 
@@ -231,3 +232,19 @@ def test_any_title_stays_inside_the_root(title, section):
 
         assert path.parent.parent == root
         assert store.read_parts(video) == {1: "x"}
+
+
+def test_reading_waits_out_a_brief_lock(tmp_path, monkeypatch):
+    path = tmp_path / "note.md"
+    path.write_bytes(b"text")
+    real = Path.read_bytes
+    failures = iter([PermissionError, PermissionError])
+
+    def locked_twice(self):
+        if error := next(failures, None):
+            raise error
+        return real(self)
+
+    monkeypatch.setattr(Path, "read_bytes", locked_twice)
+
+    assert note_store._read_text(path) == "text"
