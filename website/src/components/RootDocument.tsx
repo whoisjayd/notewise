@@ -1,6 +1,8 @@
 import { HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { LinkNavigation } from "./LinkNavigation";
+
 export function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
@@ -19,5 +21,10 @@ export function RootShell({ children }: { children: ReactNode }) {
 }
 
 export function RootComponent() {
-  return <Outlet />;
+  return (
+    <>
+      <LinkNavigation />
+      <Outlet />
+    </>
+  );
 }

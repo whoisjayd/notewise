@@ -1,0 +1,91 @@
+---
+title: "Error codes"
+sidebarTitle: "Errors"
+description: "All NoteWise error codes with their exit status, whether a retry helps, what causes each one and what to do, for the MCP server and the command line."
+keywords: ["errors", "exit codes", "invalid_input", "blocked", "no_captions", "output_exists"]
+---
+
+Every NoteWise error has a `code`, a `message`, a `hint` and a `retryable` flag. The codes are the same in [MCP tool errors](/reference/mcp-tools#errors) and in the [command line](/reference/cli#exit-codes), and are part of the stable interface. The hint in an error is specific to your case. If you have a symptom rather than a code, use [Troubleshooting](/troubleshooting).
+
+## What an error looks like
+
+In a shell without `--json`:
+
+```text
+Error (invalid_input): There is no part 9.
+Pass a part from 1 to 4.
+```
+
+With `--json`:
+
+```json
+{
+  "schema_version": 1,
+  "error": {
+    "code": "unavailable",
+    "message": "This video or playlist is private, removed or restricted.",
+    "hint": "Check the link, set a cookie file with access, or import a subtitle file (.srt or .vtt) or pasted transcript instead.",
+    "retryable": false
+  }
+}
+```
+
+## All codes
+
+| Code                                | Exit | Retryable  |
+| ----------------------------------- | ---- | ---------- |
+| [`invalid_input`](#invalid_input)   | 2    | No         |
+| [`not_found`](#not_found)           | 3    | No         |
+| [`no_captions`](#no_captions)       | 4    | No         |
+| [`blocked`](#blocked)               | 5    | Yes, later |
+| [`token_required`](#token_required) | 6    | No         |
+| [`unavailable`](#unavailable)       | 7    | No         |
+| [`output_exists`](#output_exists)   | 8    | No         |
+| [`path_unsafe`](#path_unsafe)       | 9    | No         |
+| [`export_failed`](#export_failed)   | 10   | Sometimes  |
+| [`upstream`](#upstream)             | 11   | Yes        |
+| [`state`](#state)                   | 12   | Sometimes  |
+
+## invalid_input
+
+An argument is wrong: not a YouTube link, a playlist where a video is expected, a part number out of range, an unsupported transcript file, an unknown tool argument, an unreadable cookie file, or missing parts at finalize or whole-document save. The message says which.
+
+## not_found
+
+The video, job, file or document is not known yet. Call `get_video` or `import_transcript` before reading or saving, finalize before exporting, and use the `job_id` from `open_job`.
+
+## no_captions
+
+The video has no captions, or none in the language you asked for. The hint lists the available languages. Omit the language, or [import a transcript](/use/transcripts).
+
+## blocked
+
+YouTube is refusing requests from your network, usually after many requests or from a shared or cloud address. Stop and wait: retrying now prolongs it. Meanwhile, import a transcript, or set a [cookie file or proxy](/reference/configuration).
+
+## token_required
+
+YouTube demands a proof-of-origin token for these captions. [Upgrade NoteWise](/agents#update), which updates `yt-dlp`, or import a transcript.
+
+## unavailable
+
+The video or playlist is private, removed, age-restricted, members-only, region-locked or not yet live. Check the link in a browser. If your account has access, set `NOTEWISE_COOKIE_FILE`.
+
+## output_exists
+
+Different content is already saved for that part or document. Keep it, or ask for an overwrite, which keeps the old version as `.bak`. The same code appears when another item already uses the folder name: move or rename that folder. `finalize_note` also reports it when the document was edited since it was assembled: keep it, or see [Drafts and editing](/use/notes#editing).
+
+## path_unsafe
+
+A path in the output folder is a symbolic link or junction, or the folder path is too long. Set `NOTEWISE_OUTPUT_DIR` to a short, real directory.
+
+## export_failed
+
+An export file could not be written. Close it if it is open in another program and check the folder. A missing PDF browser is not this error: it produces HTML and a warning.
+
+## upstream
+
+YouTube could not be read for another reason, often a temporary fault or a change on the site. Retry once, then [upgrade](/agents#update), then import a transcript. `update` uses the same code when PyPI cannot be reached.
+
+## state
+
+The state database or the notes folder cannot be used. Check permissions and free space. If the message says the database is from a newer NoteWise, upgrade. `update` reports it when another NoteWise process is running: close your agents and retry.

@@ -1,0 +1,5 @@
+Contact: https://github.com/whoisjayd/notewise/security/advisories/new
+Policy: https://github.com/whoisjayd/notewise/blob/main/SECURITY.md
+Expires: 2027-12-01T00:00:00.000Z
+Canonical: https://notewise.click/.well-known/security.txt
+Preferred-Languages: en

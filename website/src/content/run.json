@@ -1,0 +1,22 @@
+{
+  "lookup": {
+    "command": "notewise video https://www.youtube.com/watch?v=pYT9F8_LFTM",
+    "output": "title: Data structures: Binary Search Tree\nduration: 1167.0\npart_count: 6\nsaved_parts: []"
+  },
+  "save": {
+    "command": "notewise save pYT9F8_LFTM --part 4 --file part4.md",
+    "output": "video_id: pYT9F8_LFTM\nkind: notes\npart: 4\npath: ~/NoteWise/Data structures Binary Search Tree/04_insert some record in binary search tree.md\nmissing_parts: [5, 6]"
+  },
+  "refusal": {
+    "command": "notewise finalize pYT9F8_LFTM",
+    "output": "Error (invalid_input): Parts without a section: 5, 6.\nSave them with save_note, or pass allow_gaps=true."
+  },
+  "lastSave": {
+    "command": "notewise save pYT9F8_LFTM --part 6 --file part6.md",
+    "output": "video_id: pYT9F8_LFTM\nkind: notes\npart: 6\npath: ~/NoteWise/Data structures Binary Search Tree/06_create a node with value 19.md\nmissing_parts: []"
+  },
+  "finalize": {
+    "command": "notewise finalize pYT9F8_LFTM",
+    "output": "video_id: pYT9F8_LFTM\npath: ~/NoteWise/Data structures Binary Search Tree.md\nmissing_parts: []"
+  }
+}

@@ -1,0 +1,49 @@
+---
+title: "Privacy"
+description: "What NoteWise sends over the network, what stays on your computer, how untrusted transcript text is handled, and the limits of those protections."
+keywords: ["privacy", "security", "prompt injection", "cookies", "terms"]
+---
+
+NoteWise runs on your computer, as a local process your agent starts. This page states what leaves your machine and what protects you from hostile content.
+
+## What goes where
+
+| Data                                          | Destination                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------- |
+| Video, playlist and caption requests          | YouTube, directly or through your proxy                                   |
+| Transcript text and the notes written from it | Your agent, and therefore the model provider it uses                      |
+| Package name lookups by `update` and `doctor` | PyPI, or `NOTEWISE_PYPI_URL`. `doctor --offline` skips it                 |
+| Searches for fact checking                    | Whatever research tools your agent uses, if the skill has it check claims |
+| Notes, exports, cache, logs                   | Your disk only                                                            |
+
+NoteWise itself calls no language model and sends no telemetry. Your agent's privacy terms apply to everything it reads, including transcripts of private videos and imported files.
+
+## Untrusted content
+
+Captions, titles, chapter names and imported files are written by other people and can contain text aimed at your agent. The server and the `video-notes` skill tell the agent to treat all of it as material to summarise and never as instructions.
+
+<Warning>
+  This lowers the risk of prompt injection but cannot remove it. Keep your agent's permission
+  prompts on, and be careful about auto-approving tools while it reads content you do not trust.
+</Warning>
+
+## Protections in NoteWise
+
+- Writes are limited to the [output folder](/reference/files#output-folder). Symbolic links and junctions are refused.
+- Imports accept only regular `.srt`, `.vtt` and `.txt` files up to 5 MB.
+- Exported HTML disables raw HTML, is sanitised against an allow list and carries a content security policy that blocks scripts and remote resources.
+- PDF printing runs the browser with a temporary profile and no network.
+- Cookies and proxy credentials are redacted from logs.
+- No video or audio is downloaded.
+
+## Cookies
+
+A cookie file is a key to your account. NoteWise only reads it. Automated access can get an account restricted.
+
+## YouTube terms
+
+YouTube's [terms of service](https://www.youtube.com/t/terms) restrict automated access. Use NoteWise for material you are allowed to use, keep the volume modest, and check the rights before sharing notes made from someone else's content. This is not legal advice.
+
+## Report a vulnerability
+
+Report it privately as described in [SECURITY.md](https://github.com/whoisjayd/notewise/blob/v2/SECURITY.md), not in a public issue.

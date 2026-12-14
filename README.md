@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="docs/logo.png" alt="NoteWise logo" width="96">
+<img src="website/public/logo.svg" alt="NoteWise logo" width="96">
 
 # NoteWise
 

@@ -1,0 +1,339 @@
+---
+title: "Agents"
+description: "Connect Claude Code, Codex, Cursor, VS Code and other coding agents to NoteWise with notewise setup or by hand, then update or remove the setup."
+---
+
+An agent is the program you talk to; it needs the NoteWise MCP server for the tools and the `video-notes` skill for the workflow and writing style.
+
+## Setup
+
+<Steps titleSize="h3">
+  <Step title="Preview">
+    ```bash
+    notewise setup --dry-run
+    ```
+
+    Nothing is written. Each block is one agent, followed by the status and target of each change. This is part of a run on Windows with an empty home folder, after Cursor had already been set up:
+
+    ```text
+    claude-code
+      skill  add       D:\nwdemo\fake\.claude\skills\video-notes
+      server add       D:\nwdemo\fake\.claude.json
+        Runs: claude mcp add --scope user notewise -- D:\notewise\.venv\Scripts\notewise.EXE mcp
+    codex
+      skill  unchanged D:\nwdemo\fake\.agents\skills\video-notes
+      server add       D:\nwdemo\fake\.codex\config.toml
+        Runs: codex mcp add notewise -- D:\notewise\.venv\Scripts\notewise.EXE mcp
+    cursor
+      skill  unchanged D:\nwdemo\fake\.agents\skills\video-notes
+      server unchanged D:\nwdemo\fake\.cursor\mcp.json
+    Not installed: gemini, grok, qwen, devin, pi, droid, junie, cline, kiro, goose, amp
+    ```
+
+    Your paths will be under your own home folder, and the command path is wherever your `notewise` is installed.
+
+  </Step>
+  <Step title="Apply">
+    ```bash
+    notewise setup
+    ```
+
+    It shows the plan and asks `Apply these changes?`. Add `--yes` to skip the question. To limit it to some agents, repeat `--client`:
+
+    ```bash
+    notewise setup --client cursor --yes
+    ```
+
+    ```text
+    cursor
+      skill  add       D:\nwdemo\fake\.agents\skills\video-notes
+      server add       D:\nwdemo\fake\.cursor\mcp.json
+
+    cursor
+      skill  added     D:\nwdemo\fake\.agents\skills\video-notes
+      server added     D:\nwdemo\fake\.cursor\mcp.json
+    ```
+
+    The plan is printed first, then the result.
+
+  </Step>
+  <Step title="Check">
+    ```bash
+    notewise doctor
+    ```
+
+    Look for `ok    cursor server: set up`. Then start a new agent session.
+
+  </Step>
+</Steps>
+
+<Warning>
+  No agent has been tested end to end with the 2.0 preview. The MCP server itself is tested with the
+  official MCP SDK client. If yours does not work, [report
+  it](https://github.com/whoisjayd/notewise/issues).
+</Warning>
+
+## By hand
+
+The server is a local stdio command, `notewise mcp`. If your agent cannot find it, use the full path from `which notewise` (`where.exe notewise` on Windows).
+
+| Field                 | Required | Description                                          |
+| --------------------- | -------- | ---------------------------------------------------- |
+| `command`             | Yes      | `notewise`, or its full path                         |
+| `args`                | Yes      | `["mcp"]`                                            |
+| `env`                 | No       | [Variables](/reference/configuration) for the server |
+| `startup_timeout_sec` | No       | Codex and Grok: setup uses `60`                      |
+
+<AccordionGroup>
+<Accordion title="Claude Code" icon="bot">
+
+Run Claude Code's own command:
+
+```bash
+claude mcp add --scope user notewise -- notewise mcp
+```
+
+Then copy the [`video-notes` folder](https://github.com/whoisjayd/notewise/tree/v2/plugin/skills/video-notes) into `~/.claude/skills`.
+
+</Accordion>
+
+<Accordion title="Codex" icon="terminal">
+
+Add to the config file:
+
+```toml ~/.codex/config.toml {2-3}
+[mcp_servers.notewise]
+command = "notewise"
+args = ["mcp"]
+startup_timeout_sec = 60
+```
+
+Then copy the [`video-notes` folder](https://github.com/whoisjayd/notewise/tree/v2/plugin/skills/video-notes) into `~/.agents/skills`.
+
+</Accordion>
+
+<Accordion title="Cursor" icon="mouse-pointer">
+
+Add to the config file:
+
+```json ~/.cursor/mcp.json {3}
+{
+  "mcpServers": {
+    "notewise": { "type": "stdio", "command": "notewise", "args": ["mcp"] }
+  }
+}
+```
+
+Then copy the [`video-notes` folder](https://github.com/whoisjayd/notewise/tree/v2/plugin/skills/video-notes) into `~/.agents/skills`.
+
+</Accordion>
+
+<Accordion title="VS Code" icon="code">
+
+Open the command palette, run **MCP: Open User Configuration** and add:
+
+```json mcp.json
+{
+  "servers": {
+    "notewise": { "type": "stdio", "command": "notewise", "args": ["mcp"] }
+  }
+}
+```
+
+Then copy the [`video-notes` folder](https://github.com/whoisjayd/notewise/tree/v2/plugin/skills/video-notes) into `~/.copilot/skills`.
+
+</Accordion>
+
+<Accordion title="Copilot CLI" icon="github">
+
+Add to the config file:
+
+```json ~/.copilot/mcp-config.json
+{
+  "mcpServers": {
+    "notewise": {
+      "type": "local",
+      "tools": ["*"],
+      "command": "notewise",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Then copy the [`video-notes` folder](https://github.com/whoisjayd/notewise/tree/v2/plugin/skills/video-notes) into `~/.copilot/skills`.
+
+</Accordion>
+
+<Accordion title="Gemini CLI" icon="sparkles">
+
+Add to the config file:
+
+```json ~/.gemini/settings.json
+{
+  "mcpServers": {
+    "notewise": { "command": "notewise", "args": ["mcp"] }
+  }
+}
+```
+
+Then copy the [`video-notes` folder](https://github.com/whoisjayd/notewise/tree/v2/plugin/skills/video-notes) into `~/.agents/skills`.
+
+</Accordion>
+
+<Accordion title="OpenCode" icon="braces">
+
+Add to the config file:
+
+```json ~/.config/opencode/opencode.json
+{
+  "mcp": {
+    "notewise": {
+      "type": "local",
+      "command": ["notewise", "mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+Then copy the [`video-notes` folder](https://github.com/whoisjayd/notewise/tree/v2/plugin/skills/video-notes) into `~/.agents/skills`.
+
+</Accordion>
+
+<Accordion title="Zed" icon="zap">
+
+Add to your Zed settings file:
+
+```json settings.json
+{
+  "context_servers": {
+    "notewise": { "command": "notewise", "args": ["mcp"], "env": {} }
+  }
+}
+```
+
+Then copy the [`video-notes` folder](https://github.com/whoisjayd/notewise/tree/v2/plugin/skills/video-notes) into `~/.agents/skills`.
+
+</Accordion>
+
+<Accordion title="Goose" icon="bird">
+
+Add to the config file:
+
+```yaml config.yaml
+extensions:
+  notewise:
+    type: stdio
+    name: notewise
+    enabled: true
+    cmd: notewise
+    args: ["mcp"]
+    timeout: 300
+```
+
+Then copy the [`video-notes` folder](https://github.com/whoisjayd/notewise/tree/v2/plugin/skills/video-notes) into `~/.agents/skills`.
+
+</Accordion>
+
+<Accordion title="Other agents" icon="plug">
+
+Most other agents accept this shape. Check your agent's documentation for the file it reads, or see [Supported](#supported).
+
+```json
+{
+  "mcpServers": {
+    "notewise": { "command": "notewise", "args": ["mcp"] }
+  }
+}
+```
+
+Then copy the [`video-notes` folder](https://github.com/whoisjayd/notewise/tree/v2/plugin/skills/video-notes) into `~/.agents/skills`, or the skills folder your agent reads.
+
+</Accordion>
+</AccordionGroup>
+
+Ask your agent `Which NoteWise tools do you have?` in a new session. The nine [tools](/reference/mcp-tools) should be listed, possibly with a prefix. An agent with a shell but no MCP can use the [CLI](/reference/cli) with the skill installed.
+
+## Supported
+
+| Agent              | `--client`    | Server entry                                                            | Skill folder        |
+| ------------------ | ------------- | ----------------------------------------------------------------------- | ------------------- |
+| Claude Code        | `claude-code` | `~/.claude.json`                                                        | `~/.claude/skills`  |
+| Codex              | `codex`       | `~/.codex/config.toml`                                                  | `~/.agents/skills`  |
+| Cursor             | `cursor`      | `~/.cursor/mcp.json`                                                    | `~/.agents/skills`  |
+| GitHub Copilot CLI | `copilot`     | `~/.copilot/mcp-config.json`                                            | `~/.copilot/skills` |
+| VS Code            | `vscode`      | `Code/User/mcp.json` in the app data folder                             | `~/.copilot/skills` |
+| OpenCode           | `opencode`    | `~/.config/opencode/opencode.json` or `.jsonc`                          | `~/.agents/skills`  |
+| Antigravity        | `antigravity` | `~/.gemini/config/mcp_config.json`                                      | `~/.agents/skills`  |
+| Gemini CLI         | `gemini`      | `~/.gemini/settings.json`                                               | `~/.agents/skills`  |
+| Grok               | `grok`        | `~/.grok/config.toml`                                                   | `~/.agents/skills`  |
+| Qwen Code          | `qwen`        | `~/.qwen/settings.json`                                                 | `~/.agents/skills`  |
+| Devin              | `devin`       | `devin/mcp_config.json` in the app data folder (Windows) or `~/.config` | `~/.agents/skills`  |
+| Pi                 | `pi`          | `~/.pi/agent/mcp.json`                                                  | `~/.agents/skills`  |
+| Droid              | `droid`       | `~/.factory/mcp.json`                                                   | `~/.agents/skills`  |
+| Junie              | `junie`       | `~/.junie/mcp/mcp.json`                                                 | `~/.agents/skills`  |
+| Zed                | `zed`         | Zed `settings.json`                                                     | `~/.agents/skills`  |
+| Cline              | `cline`       | `~/.cline/data/settings/cline_mcp_settings.json`                        | `~/.cline/skills`   |
+| Kiro               | `kiro`        | `~/.kiro/settings/mcp.json`                                             | `~/.kiro/skills`    |
+| Goose              | `goose`       | Goose `config.yaml`                                                     | `~/.agents/skills`  |
+| Amp                | `amp`         | `~/.config/amp/settings.json` or `.jsonc`                               | `~/.agents/skills`  |
+
+"App data folder" is `%APPDATA%` on Windows, `~/Library/Application Support` on macOS and `~/.config` on Linux. `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, `KIRO_HOME`, `CLINE_MCP_SETTINGS_PATH` and `XDG_CONFIG_HOME` are respected.
+
+- Claude Code, Codex, Copilot CLI, VS Code, Antigravity, Gemini CLI, Grok, Qwen Code, Devin and Pi: with the agent's own command, shown after `Runs:` in the preview.
+- OpenCode: its own command for 2.x configurations, otherwise by editing the file.
+- All others: by editing the file.
+
+`crush`, `warp`, `windsurf`, `kilo`, `continue`, `kimi`, `vibe` and `openhands` are recognised and reported as `skipped`: add the server by hand.
+
+## Statuses
+
+| Status                        | Meaning                                                         |
+| ----------------------------- | --------------------------------------------------------------- |
+| `add`, `update`, `remove`     | Planned change                                                  |
+| `added`, `updated`, `removed` | Done                                                            |
+| `unchanged`                   | Already in place                                                |
+| `kept`                        | Something setup did not write is there, so it is left alone     |
+| `manual`                      | The file cannot be edited safely. The text to paste is printed  |
+| `skipped`                     | An agent that was recognised but [cannot be set up](#supported) |
+| `failed`                      | The change could not be made. The reason follows                |
+
+## What setup protects
+
+- A server entry named `notewise` that starts something else is never changed or removed.
+- A skill folder that NoteWise did not write is never changed.
+- Before a config file is changed, it is copied to `<name>.notewise-backup`. These files can hold tokens, so keep them private.
+- Where an agent has its own `mcp add` command, setup uses it and says so with `Runs:`.
+- Running setup again is safe.
+
+## Update
+
+The 2.0 preview follows the `v2` branch and keeps its version number between commits, so upgrade it with uv:
+
+```bash
+uv tool upgrade notewise
+notewise setup --refresh
+```
+
+`setup --refresh` updates only what an earlier setup installed. For releases, use [`notewise update`](/reference/cli#update).
+
+## Remove
+
+```bash
+notewise setup --remove
+```
+
+It removes the server entries and skills that NoteWise added. Preview it with `--dry-run`:
+
+```text
+cursor
+  skill  kept      D:\nwdemo\fake\.agents\skills\video-notes
+    Also used by codex, opencode, antigravity, zed.
+  server remove    D:\nwdemo\fake\.cursor\mcp.json
+    Backup: D:\nwdemo\fake\.cursor\mcp.json.notewise-backup
+```
+
+That preview was limited to `--client cursor`, so the skill folder that other agents share stays.
+
+Then remove the program with `uv tool uninstall notewise`. Your notes stay where they are, and the cache and logs stay in `~/.notewise`.

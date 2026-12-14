@@ -16,6 +16,8 @@ import {
 
 import appCss from "../styles.css?url";
 
+const OG_IMAGE_ALT = "NoteWise: study notes from a video, written by your coding agent.";
+
 const SOFTWARE_JSON_LD = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -85,10 +87,10 @@ export const Route = createRootRoute({
 
       {
         name: "theme-color",
-        content: "#f8fafc",
+        content: "#fbfbfb",
         media: "(prefers-color-scheme: light)",
       },
-      { name: "theme-color", content: "#0b1118", media: "(prefers-color-scheme: dark)" },
+      { name: "theme-color", content: "#0c0c0c", media: "(prefers-color-scheme: dark)" },
       { name: "color-scheme", content: "light dark" },
 
       { name: "author", content: "Jaydeep Solanki" },
@@ -97,12 +99,6 @@ export const Route = createRootRoute({
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "format-detection", content: "telephone=no" },
-
-      {
-        name: "keywords",
-        content:
-          "youtube to notes, ai study notes, video transcript, markdown notes, study cli, litellm, gemini, openai cli, transcript to pdf, lecture notes, playlist transcripts",
-      },
 
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: SITE_NAME },
@@ -113,11 +109,11 @@ export const Route = createRootRoute({
       { property: "og:image", content: OG_IMAGE },
       { property: "og:image:secure_url", content: OG_IMAGE },
       { property: "og:image:type", content: "image/png" },
-      { property: "og:image:width", content: "1280" },
-      { property: "og:image:height", content: "672" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       {
         property: "og:image:alt",
-        content: "NoteWise — A YouTube link, turned into study notes you actually keep.",
+        content: OG_IMAGE_ALT,
       },
 
       { name: "twitter:card", content: "summary_large_image" },
@@ -127,23 +123,17 @@ export const Route = createRootRoute({
       { name: "twitter:image", content: OG_IMAGE },
       {
         name: "twitter:image:alt",
-        content: "NoteWise — A YouTube link, turned into study notes you actually keep.",
+        content: OG_IMAGE_ALT,
       },
       { name: "twitter:site", content: "@whynotjaydeep" },
       { name: "twitter:creator", content: "@whynotjaydeep" },
     ],
     links: [
-      { rel: "canonical", href: SITE_URL },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
-      { rel: "apple-touch-icon", href: "/favicon.png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/site.webmanifest" },
       { rel: "stylesheet", href: appCss },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous",
-      },
     ],
     scripts: [
       {

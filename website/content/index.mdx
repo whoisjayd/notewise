@@ -1,0 +1,57 @@
+---
+title: "Introduction"
+description: "NoteWise is an MCP server, skill and CLI that fetches video transcripts so your coding agent can write study notes. Install it and connect an agent."
+---
+
+NoteWise is an MCP server, an agent skill and a command line tool that lets your coding agent write study notes from a YouTube video, a playlist or a transcript, with no API key.
+
+## Install
+
+```bash
+uv tool install --compile-bytecode git+https://github.com/whoisjayd/notewise@v2
+notewise setup
+```
+
+Start a new agent session, then ask:
+
+<Prompt
+  description="Make notes from a four minute MIT OpenCourseWare video"
+  actions={["copy", "cursor"]}
+>
+  Use NoteWise to make study notes from https://www.youtube.com/watch?v=emrHcqEvXpw
+</Prompt>
+
+The notes are written to `~/NoteWise`, or to `notes/` in your project with Claude Code.
+
+<Warning>
+  2.0 is a preview and is not on PyPI. A plain `uv tool install notewise` or `pip install notewise`
+  gives you [1.x](/migrate), which works differently.
+</Warning>
+
+## Requirements
+
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs Python 3.11 or newer if you have none
+- Git
+- A coding agent: see [Agents](/agents)
+- Edge, Chrome or Chromium, only for [PDF export](/use/export#pdf)
+
+Check the installation and the machine:
+
+```bash
+notewise --version
+notewise doctor
+```
+
+```text
+version: 2.0.0.dev0
+```
+
+`doctor` prints one `ok`, `warn` or `fail` line per check. If `notewise` is not found, run `uv tool update-shell` and open a new terminal.
+
+## Connect
+
+`notewise setup` adds the MCP server and the `video-notes` skill to every agent it finds. It lists each change and asks first. See [Agents](/agents) to preview, choose agents or configure one by hand.
+
+## Customize
+
+Output folder, cookie file, proxy and PDF browser are set in [Configuration](/reference/configuration). To change the language of the notes, just ask, for example `Write the notes in Spanish`.

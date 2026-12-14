@@ -1,0 +1,248 @@
+---
+title: "CLI reference"
+sidebarTitle: "CLI"
+description: "Every NoteWise command and option, the JSON output format, the error envelope and the stable exit codes for scripts and agents that only have a shell."
+keywords: ["cli", "commands", "json", "exit codes"]
+---
+
+The `notewise` command does everything the [MCP tools](/reference/mcp-tools) do. Pass `--json` when a program reads the output.
+
+## Commands
+
+| Command                             | Tool                                     |
+| ----------------------------------- | ---------------------------------------- |
+| `notewise video URL`                | `get_video`                              |
+| `notewise transcript VIDEO_ID`      | `get_transcript`                         |
+| `notewise import PATH`              | `import_transcript`                      |
+| `notewise save VIDEO_ID`            | `save_note`                              |
+| `notewise finalize VIDEO_ID`        | `finalize_note`                          |
+| `notewise export VIDEO_ID`          | `export_note`                            |
+| `notewise job open SOURCE...`       | `open_job`                               |
+| `notewise job status JOB_ID`        | `get_job`                                |
+| `notewise job fail JOB_ID VIDEO_ID` | `mark_failed`                            |
+| `notewise mcp`                      | Runs the MCP server                      |
+| `notewise setup`                    | Adds the server and skill to your agents |
+| `notewise doctor`                   | Checks the installation                  |
+| `notewise update`                   | Upgrades NoteWise and `yt-dlp`           |
+| `notewise --version`                | Prints the version                       |
+
+Add `--help` to any command for its options. Quote URLs, since `&` has a meaning in shells.
+
+### video
+
+```bash
+notewise video URL [--language CODE] [--json]
+```
+
+### transcript
+
+```bash
+notewise transcript VIDEO_ID [--part N] [--language CODE] [--json]
+```
+
+`--part` defaults to 1.
+
+### import
+
+```bash
+notewise import PATH --title TITLE [--url URL] [--json]
+```
+
+`PATH` is a `.srt`, `.vtt` or `.txt` file. See [Import a transcript](/use/transcripts).
+
+### save
+
+```bash
+notewise save VIDEO_ID --file PATH [--kind notes|quiz] [--part N] [--overwrite] [--json]
+```
+
+`--file -` reads Markdown from standard input. `--kind` defaults to `notes`; a `quiz` cannot be saved by part.
+
+```bash
+notewise save VIDEO_ID --part 1 --file part1.md --json
+```
+
+### finalize
+
+```bash
+notewise finalize VIDEO_ID [--allow-gaps] [--overwrite] [--json]
+```
+
+### export
+
+```bash
+notewise export VIDEO_ID --format FORMAT [--format FORMAT] [--kind notes|quiz] [--json]
+```
+
+`FORMAT` is `html`, `pdf` or `docx`.
+
+### job
+
+```bash
+notewise job open SOURCE... [--json]
+notewise job status JOB_ID [--cursor N] [--json]
+notewise job fail JOB_ID VIDEO_ID --reason TEXT [--json]
+```
+
+### mcp
+
+```bash
+notewise mcp
+```
+
+Speaks MCP on standard input and output. Your agent starts it; you do not normally run it yourself. Log messages go to standard error.
+
+### setup
+
+```bash
+notewise setup [--client NAME]... [--dry-run] [--yes] [--remove] [--refresh] [--json]
+```
+
+| Option        | Effect                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| `--client`    | One of the [client ids](/agents#supported). Repeat for more. Default: every detected agent |
+| `--dry-run`   | Show the changes only                                                                      |
+| `--yes`, `-y` | Do not ask                                                                                 |
+| `--remove`    | Undo an earlier setup                                                                      |
+| `--refresh`   | Only update what is already installed. Not with `--client` or `--remove`                   |
+
+With `--json` there is no prompt, so changes are applied only with `--yes`. The output is `{"schema_version": 1, "applied": false, "changes": [...]}`, and each change has `clients`, `kind`, `target`, `status`, `detail` and `backup`. Exits 1 if a change failed. See [Connect your agent](/agents).
+
+### doctor
+
+```bash
+notewise doctor [--offline] [--json]
+```
+
+Checks the version, the age of `yt-dlp`, newer releases (skipped with `--offline`), the JavaScript runtime, SQLite, the PDF browser, both folders, the cookie file and each detected agent. It changes nothing and exits 1 only if a check is `fail`. Being offline is never a failure.
+
+```text
+ok    home: D:\nwdemo\fake\.notewise
+ok    output folder: D:\nwdemo\fake\NoteWise
+warn  claude-code skill: not set up; run notewise setup
+ok    codex, cursor, opencode, antigravity, zed skill: set up
+ok    cursor server: set up
+```
+
+### update
+
+```bash
+notewise update [--check] [--yes] [--json]
+```
+
+Upgrades NoteWise and `yt-dlp`, only when you run it.
+
+<Steps titleSize="h3">
+  <Step title="Close your agents">
+    On Windows a running `notewise mcp` keeps files open. `update` then changes nothing and exits with [`state`](/reference/errors#state).
+  </Step>
+  <Step title="See what is newer">
+    ```bash
+    notewise update --check
+    ```
+
+    It asks PyPI, waiting at most 5 seconds. This is a run from a source checkout of the preview:
+
+    ```text
+    notewise: 2.0.0.dev0 (newest: 1.8.1)
+    yt-dlp: 2026.12.12 (newest: 2026.12.12)
+    Already up to date.
+    ```
+
+    The preview is newer than the latest release on PyPI, which is 1.x.
+
+  </Step>
+  <Step title="Upgrade">
+    ```bash
+    notewise update
+    ```
+
+    When something is older, it shows the command and asks before running it, then refreshes what setup installed. `--yes` skips the question.
+
+  </Step>
+</Steps>
+
+What it can do depends on how NoteWise was installed:
+
+| Installed with                  | What `update` does                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| `uv tool install`               | Runs `uv tool upgrade`, or reinstalls the latest release if you had pinned a version |
+| pipx                            | Upgrades `notewise` and `yt-dlp` inside the pipx environment                         |
+| `uvx`, pip or a source checkout | Prints the command for you to run                                                    |
+
+With `--json` it never prompts, so add `--yes` to apply:
+
+```json
+{
+  "schema_version": 1,
+  "packages": [
+    { "name": "notewise", "current": "2.0.0.dev0", "latest": "1.8.1" },
+    { "name": "yt-dlp", "current": "2026.12.12", "latest": "2026.12.12" }
+  ],
+  "update_available": false,
+  "install_method": "source",
+  "command": ["git", "pull", "&&", "uv", "sync"],
+  "applied": false,
+  "detail": "Already up to date."
+}
+```
+
+Set `NOTEWISE_PYPI_URL` for a package mirror. It fails with `upstream` when PyPI cannot be reached.
+
+## JSON output
+
+A successful command prints one JSON object with `schema_version` and the same fields as the matching tool.
+
+```json
+{
+  "schema_version": 1,
+  "video_id": "emrHcqEvXpw",
+  "kind": "notes",
+  "part": 1,
+  "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion\\01_Introduction.md",
+  "missing_parts": [2, 3, 4]
+}
+```
+
+A failed command prints the error on standard output too:
+
+```json
+{
+  "schema_version": 1,
+  "error": {
+    "code": "invalid_input",
+    "message": "Not a YouTube video or playlist: https://example.com/x",
+    "hint": "Pass a watch, youtu.be, shorts or playlist URL, or a video id.",
+    "retryable": false
+  }
+}
+```
+
+Without `--json`, results print as `key: value` lines and errors go to standard error:
+
+```text
+Error (invalid_input): There is no part 9.
+Pass a part from 1 to 4.
+```
+
+Hints name the MCP tools; the table above gives the matching command.
+
+## Exit codes
+
+| Exit | Error code                                                                                             |
+| ---- | ------------------------------------------------------------------------------------------------------ |
+| 0    | Success                                                                                                |
+| 1    | Unexpected failure, the MCP server could not start, a failed `setup` change or a failed `doctor` check |
+| 2    | [`invalid_input`](/reference/errors#invalid_input), or a usage error such as an unknown option         |
+| 3    | [`not_found`](/reference/errors#not_found)                                                             |
+| 4    | [`no_captions`](/reference/errors#no_captions)                                                         |
+| 5    | [`blocked`](/reference/errors#blocked)                                                                 |
+| 6    | [`token_required`](/reference/errors#token_required)                                                   |
+| 7    | [`unavailable`](/reference/errors#unavailable)                                                         |
+| 8    | [`output_exists`](/reference/errors#output_exists)                                                     |
+| 9    | [`path_unsafe`](/reference/errors#path_unsafe)                                                         |
+| 10   | [`export_failed`](/reference/errors#export_failed)                                                     |
+| 11   | [`upstream`](/reference/errors#upstream)                                                               |
+| 12   | [`state`](/reference/errors#state)                                                                     |
+
+Usage errors print usage text, not JSON.

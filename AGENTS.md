@@ -78,4 +78,4 @@ files in `~/.notewise`.
 ## Website
 
 Use Bun from `website/`: `bun install --frozen-lockfile`,
-`bun run lint`, `bun run build`, `bun run typecheck`. Do not run Prettier on `docs/`.
+`bun run lint`, `bun run build`, `bun run typecheck`. Do not run Prettier on `website/content/`: it mangles code fences inside components. The docs are those MDX files, served at `/docs`.

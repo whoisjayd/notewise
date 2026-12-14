@@ -1,133 +1,85 @@
-import { binaryCommands, type InstallCommand, packageCommands } from "@/lib/installCommands";
-import { DOCS_URL, GITHUB_URL } from "@/lib/siteMeta";
-import { useCopyFeedback } from "@/lib/useCopyFeedback";
-import { FineIcon } from "@/ui/FineIcon";
+import { GITHUB_URL, SITE_URL } from "@/lib/siteMeta";
+import { Copyable } from "./Copyable";
+import { InstallTabs } from "./InstallTabs";
+import { Page } from "./Page";
+
+const STEPS = [
+  {
+    title: "Install the command",
+    text: "Use a command from the top of this page. The preview needs uv and Git, and uv installs Python 3.11 or newer if you have none. Then confirm the command runs.",
+    code: null,
+  },
+  {
+    title: "Connect your coding agent",
+    text: "Preview the changes first. Without --dry-run, setup still lists them and asks before writing.",
+    code: "notewise setup --dry-run\nnotewise setup",
+  },
+  {
+    title: "Check the installation",
+    text: "doctor prints one ok, warn or fail line for each check and changes nothing.",
+    code: "notewise --version\nnotewise doctor",
+  },
+  {
+    title: "Ask for notes",
+    text: "Start a new agent session and give it a link.",
+    code: "Make study notes from https://www.youtube.com/watch?v=pYT9F8_LFTM",
+  },
+] as const;
 
 export function InstallPage() {
   return (
-    <main id="main-content" className="min-h-screen bg-background px-5 py-16 sm:px-6 sm:py-24">
-      <div className="mx-auto max-w-[980px]">
-        <a href="/" className="hover-underline t-mono-meta text-muted-foreground">
-          ← Back to website
-        </a>
-
-        <section className="mt-12">
-          <p className="t-eyebrow">NoteWise installer</p>
-          <h1 className="mt-4 max-w-4xl font-display text-[clamp(2.6rem,7vw,5.6rem)] leading-[0.96] tracking-[-0.055em]">
-            One short URL.
-            <br /> Any shell.
-          </h1>
-          <p className="mt-6 max-w-2xl t-body">
-            Pick whichever fits how you already work. Python tooling is the recommended path; the
-            short URL grabs the standalone binary instead.
-          </p>
-        </section>
-
-        <div className="mt-10 grid gap-10">
-          <InstallOptionGroup
-            title="Use Python tooling"
-            copy="Best when you already use Python, uv, or pipx. This installs from PyPI."
-            commands={packageCommands}
-          />
-
-          <InstallOptionGroup
-            title="Prefer a standalone binary?"
-            copy="Use the short installer endpoint. It downloads the latest GitHub release binary and verifies checksums."
-            commands={binaryCommands}
-          />
+    <Page current="Install">
+      <div className="hero">
+        <h1>Install NoteWise</h1>
+        <p className="lede">
+          One command installs it. The script options run a script that you can{" "}
+          <a href={`${GITHUB_URL}/tree/main/scripts`}>read first</a>.
+        </p>
+        <div className="hero-action">
+          <InstallTabs />
         </div>
-
-        <nav className="mt-10 flex flex-wrap gap-4 t-btn" aria-label="Install page links">
-          <a className="hover-underline" href="/">
-            Website
-          </a>
-          <a
-            className="hover-underline"
-            href={`${DOCS_URL}/start/install`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Full install docs (opens in a new tab)"
-          >
-            Full install docs
-          </a>
-          <a
-            className="hover-underline"
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub repository (opens in a new tab)"
-          >
-            GitHub
-          </a>
-        </nav>
       </div>
-    </main>
-  );
-}
 
-function InstallOptionGroup({
-  title,
-  copy,
-  commands,
-}: {
-  title: string;
-  copy: string;
-  commands: readonly InstallCommand[];
-}) {
-  return (
-    <section>
-      <h2 className="font-display text-[clamp(1.35rem,2vw,1.8rem)] tracking-[-0.035em]">{title}</h2>
-      <p className="mt-2 max-w-2xl text-[15px] leading-7 text-muted-foreground sm:text-base">
-        {copy}
-      </p>
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        {commands.map((command) => (
-          <CommandCard key={command.id} command={command} />
-        ))}
-      </div>
-    </section>
-  );
-}
+      <section className="row" aria-labelledby="steps-heading">
+        <h2 id="steps-heading">Four steps</h2>
+        <ol className="start">
+          {STEPS.map((step, index) => (
+            <li key={step.title}>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+              <div className="step-body">
+                {index === 0 && <Copyable text="notewise --help" label="help command" />}
+                {step.code && <Copyable text={step.code} label={`${step.title} command`} />}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-function CommandCard({ command }: { command: InstallCommand }) {
-  const { copy, copyState } = useCopyFeedback();
+      <section className="row" aria-labelledby="script-heading">
+        <h2 id="script-heading">Read the script</h2>
+        <div>
+          <p>
+            Command line tools get the shell script from this same address. Add{" "}
+            <code>?shell=powershell</code> for the Windows one.
+          </p>
+          <Copyable text={`curl -fsSL ${SITE_URL}/install`} label="script download command" />
+        </div>
+      </section>
 
-  const handleCopy = async () => {
-    await copy(command.command);
-  };
-
-  return (
-    <article
-      className={[
-        "hover-feedback min-w-0 rounded-lg border bg-card p-4",
-        command.recommended ? "border-stamp/55" : "border-[var(--rule)]",
-      ].join(" ")}
-    >
-      <p className="t-mono-meta text-muted-foreground">{command.label}</p>
-      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <code className="min-w-0 break-words font-mono text-[13px] font-semibold leading-7 text-foreground sm:text-[14px]">
-          {command.command}
-        </code>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="hover-feedback inline-flex items-center gap-1.5 rounded-full border border-[var(--rule)] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em]"
-          aria-label={`Copy ${command.label} command`}
-        >
-          <FineIcon
-            name={copyState === "copied" ? "check" : copyState === "failed" ? "stop" : "copy"}
-            size={11}
+      <section className="row" aria-labelledby="remove-heading">
+        <h2 id="remove-heading">Remove it</h2>
+        <div>
+          <p>Take NoteWise out of your agents, then uninstall it. Your notes stay on disk.</p>
+          <Copyable
+            text={"notewise setup --remove\nuv tool uninstall notewise"}
+            label="uninstall commands"
           />
-          {copyState === "copied" ? "Copied" : copyState === "failed" ? "Failed" : "Copy"}
-        </button>
-        <span className="sr-only" aria-live="polite">
-          {copyState === "copied"
-            ? `${command.label} command copied`
-            : copyState === "failed"
-              ? `Failed to copy ${command.label} command`
-              : ""}
-        </span>
-      </div>
-    </article>
+          <p>
+            <a href="/docs/troubleshooting">Something not working?</a>
+          </p>
+        </div>
+      </section>
+    </Page>
   );
 }

@@ -1,0 +1,79 @@
+---
+title: "Files and storage"
+sidebarTitle: "Files"
+description: "Where NoteWise writes notes, how files and folders are named, how overwrites and backups work, and what is kept in the state database and log files."
+keywords: ["output folder", "file names", "backup", "state.db", "logs"]
+---
+
+NoteWise keeps two things apart: your notes, which are plain files you own, and its own state, which caches what it fetched and tracks jobs.
+
+## Output folder
+
+The first of these that applies:
+
+1. `NOTEWISE_OUTPUT_DIR`
+2. `notes/` in the project folder, when `CLAUDE_PROJECT_DIR` is set
+3. `~/NoteWise`
+
+All writes stay inside this folder. Tools accept video ids, never output paths.
+
+## Layout
+
+This is the output folder after notes, a quiz and exports for one video:
+
+<Tree>
+  <Tree.Folder name="NoteWise" defaultOpen>
+    <Tree.Folder name="9.1 Uniform Circular Motion" defaultOpen>
+      <Tree.File name="01_Introduction.md" />
+      <Tree.File name="02_The Derivative of Velocity.md" />
+      <Tree.File name="03_Calculate the Derivative of the Velocity.md" />
+      <Tree.File name="04_Chain Rule.md" />
+      <Tree.File name=".notewise-output.json" />
+    </Tree.Folder>
+    <Tree.File name="9.1 Uniform Circular Motion.md" highlight />
+    <Tree.File name="9.1 Uniform Circular Motion.md.bak" />
+    <Tree.File name="9.1 Uniform Circular Motion_quiz.md" />
+    <Tree.File name="9.1 Uniform Circular Motion.html" />
+    <Tree.File name="9.1 Uniform Circular Motion.pdf" />
+    <Tree.File name="9.1 Uniform Circular Motion.docx" />
+    <Tree.File name="9.1 Uniform Circular Motion_quiz.pdf" />
+  </Tree.Folder>
+</Tree>
+
+| Path                            | Contents                              |
+| ------------------------------- | ------------------------------------- |
+| `<title>/NN_<part>.md`          | One saved section per transcript part |
+| `<title>/.notewise-output.json` | Which video the folder belongs to     |
+| `<title>.md`                    | The final notes                       |
+| `<title>_quiz.md`               | The quiz                              |
+| `<title>.html`, `.pdf`, `.docx` | Exports                               |
+
+Names are made safe for Windows, macOS and Linux, and shortened when needed. When another video or file already uses a title, the name gets the video id: `Title (video_id)`.
+
+How sections become a document is described in [Drafts and editing](/use/notes#editing).
+
+## Overwrites and backups
+
+- Writes are atomic: you see the old file or the new one, never half a file.
+- Saving identical content changes nothing.
+- Replacing a section or document keeps the previous version as `<name>.md.bak`. One backup is kept.
+- Exports are regenerated in place.
+- Symbolic links and junctions inside the output folder are refused.
+
+<Note>
+  The `.bak` file holds only the version before the last change. See [Editing by
+  hand](/use/notes#editing) before you edit a draft.
+</Note>
+
+## State and logs
+
+In `NOTEWISE_HOME`, `~/.notewise` by default:
+
+| Path                | Contents                                                                          |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `state.db`          | SQLite cache of video details and transcripts, and job progress                   |
+| `logs/notewise.log` | Log, rotated at 1 MB with 3 old files. Cookies and proxy credentials are redacted |
+
+Notes do not depend on `state.db`. Deleting it loses cached transcripts and jobs, not your files.
+
+Files that 1.x left in the same folder are not touched.
