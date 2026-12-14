@@ -125,9 +125,6 @@ export function DocsPage({ slug, page }: { slug: string; page: DocsModule }) {
       <aside className="docs-rail" aria-label="Sidebar">
         <div className="rail-head">
           <Brand />
-          <a className="badge" href="/docs/migrate" title="2.0 is a preview, not on PyPI yet">
-            2.0 preview
-          </a>
         </div>
         <div className="docs-sidebar">
           <Sidebar current={slug} />

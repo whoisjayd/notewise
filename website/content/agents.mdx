@@ -68,9 +68,7 @@ An agent is the program you talk to; it needs the NoteWise MCP server for the to
 </Steps>
 
 <Warning>
-  No agent has been tested end to end with the 2.0 preview. The MCP server itself is tested with the
-  official MCP SDK client. If yours does not work, [report
-  it](https://github.com/whoisjayd/notewise/issues).
+  `notewise setup` is tested with Claude Code, Codex and OpenCode. If another agent does not work, [report it](https://github.com/whoisjayd/notewise/issues).
 </Warning>
 
 ## By hand
@@ -309,14 +307,13 @@ Ask your agent `Which NoteWise tools do you have?` in a new session. The nine [t
 
 ## Update
 
-The 2.0 preview follows the `v2` branch and keeps its version number between commits, so upgrade it with uv:
+[`notewise update`](/reference/cli#update) upgrades NoteWise and then refreshes what `setup` installed. To refresh by hand:
 
 ```bash
-uv tool upgrade notewise
 notewise setup --refresh
 ```
 
-`setup --refresh` updates only what an earlier setup installed. For releases, use [`notewise update`](/reference/cli#update).
+`setup --refresh` updates only what an earlier setup installed.
 
 ## Remove
 

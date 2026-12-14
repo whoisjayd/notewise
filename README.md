@@ -12,28 +12,16 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20server-6E56CF.svg)](https://modelcontextprotocol.io/)
 
-[Quick start](#quick-start) ·
-[Connect your agent](#connect-your-agent) ·
-[Tools and commands](#tools-and-commands) ·
-[Configuration](#configuration) ·
-[Troubleshooting](#troubleshooting)
+[Quick start](#quick-start) · [Connect your agent](#connect-your-agent) · [Tools and commands](#tools-and-commands) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
 
 </div>
 
-> [!NOTE]
-> This is **2.0, in development and not yet released**. The `notewise` package on PyPI and
-> [notewise.click/docs](https://notewise.click/docs) describe 1.x, which calls an LLM API itself.
-> 1.x lives on the [`1.x` branch](https://github.com/whoisjayd/notewise/tree/1.x).
-
 ## Why NoteWise
 
-A coding agent can write good notes, but it cannot reliably fetch captions, stay within tool
-output limits, remember where it stopped or write files safely. NoteWise does those jobs and leaves
-the writing to your agent. It needs **no model and no API key**.
+A coding agent can write good notes, but it cannot reliably fetch captions, stay within tool output limits, remember where it stopped or write files safely. NoteWise does those jobs and leaves the writing to your agent. It needs **no model and no API key**.
 
 - **Long videos fit.** Transcripts are split by chapter into parts small enough for one tool call.
-- **Nothing is lost.** Each section is saved as soon as it is written, so work resumes after a
-  crash, a timeout or a new session.
+- **Nothing is lost.** Each section is saved as soon as it is written, so work resumes after a crash, a timeout or a new session.
 - **Coverage is checked.** A document is assembled only when every part has notes.
 - **Playlists are checklists.** See what is done, what is left and what failed.
 - **Timestamped headings** link back to the moment in the video.
@@ -79,16 +67,22 @@ NoteWise has three layers. Use whichever your agent supports.
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git.
+With [uv](https://docs.astral.sh/uv/getting-started/installation/):
 
 ```bash
-uv tool install git+https://github.com/whoisjayd/notewise@v2
+uv tool install --compile-bytecode notewise
 notewise setup     # connects your coding agents
 notewise doctor    # checks the installation
 ```
 
-Restart your agent and ask for notes. `scripts/install.sh` and `scripts/install.ps1` will do the
-same from PyPI once 2.0 is released; they have not yet run on a real machine.
+Or let a script install uv too:
+
+```bash
+curl -fsSL https://notewise.click/install | sh                 # macOS, Linux
+irm "https://notewise.click/install?shell=powershell" | iex    # Windows PowerShell
+```
+
+Restart your agent and ask for notes.
 
 To see what the agent sees, read a video yourself:
 
@@ -114,8 +108,7 @@ url: https://www.youtube.com/watch?v=aircAruvnKk&t=4s
 
 ## Connect your agent
 
-`notewise setup` finds installed agents, shows each change and asks before making it. It copies
-the `video-notes` skill and registers the MCP server. This preview is from a temporary home, shown as `~`:
+`notewise setup` finds installed agents, shows each change and asks before making it. It copies the `video-notes` skill and registers the MCP server. This dry run is from a temporary home, shown as `~`:
 
 ```console
 $ notewise setup --client codex --client cursor --dry-run
@@ -129,9 +122,7 @@ cursor
   server add       ~/.cursor/mcp.json
 ```
 
-Supported targets for `--client`: `claude-code`, `codex`, `cursor`, `copilot`, `vscode`,
-`opencode`, `antigravity`, `gemini`, `grok`, `qwen`, `devin`, `pi`, `droid`, `junie`, `zed`,
-`cline`, `kiro`, `goose`, `amp`.
+Supported targets for `--client`: `claude-code`, `codex`, `cursor`, `copilot`, `vscode`, `opencode`, `antigravity`, `gemini`, `grok`, `qwen`, `devin`, `pi`, `droid`, `junie`, `zed`, `cline`, `kiro`, `goose`, `amp`.
 
 | Option | Effect |
 | --- | --- |
@@ -140,17 +131,14 @@ Supported targets for `--client`: `claude-code`, `codex`, `cursor`, `copilot`, `
 | `--remove` | Undo an earlier setup. A skills folder another installed agent reads is kept |
 | `--refresh` | Only update what is already installed |
 
-Running it again reports `unchanged`. A config file that already exists is copied to
-`<name>.notewise-backup` before it changes, and a skill you wrote yourself is never replaced.
+Running it again reports `unchanged`. A config file that already exists is copied to `<name>.notewise-backup` before it changes, and a skill you wrote yourself is never replaced.
 
 > [!NOTE]
-> No client has been tested end to end with 2.0 yet. Please
-> [report](https://github.com/whoisjayd/notewise/issues/new/choose) what works and what does not.
+> `setup` is tested with Claude Code, Codex and OpenCode. For any other client, please [report](https://github.com/whoisjayd/notewise/issues/new/choose) what works and what does not.
 
 ### By hand
 
-For another client, register the server yourself. The file and top-level key differ between
-clients, so check yours.
+For another client, register the server yourself. The file and top-level key differ between clients, so check yours.
 
 ```json
 {
@@ -163,10 +151,7 @@ clients, so check yours.
 }
 ```
 
-If the client cannot find `notewise`, use the full path from `which notewise` (macOS, Linux) or
-`(Get-Command notewise).Source` (PowerShell). Then copy
-[`plugin/skills/video-notes`](plugin/skills/video-notes) into the client's skills folder. Without
-MCP, the skill uses the command line.
+If the client cannot find `notewise`, use the full path from `which notewise` (macOS, Linux) or `(Get-Command notewise).Source` (PowerShell). Then copy [`plugin/skills/video-notes`](plugin/skills/video-notes) into the client's skills folder. Without MCP, the skill uses the command line.
 
 ## Tools and commands
 
@@ -186,13 +171,11 @@ MCP, the skill uses the command line.
 | | `notewise update` | Upgrade NoteWise and yt-dlp |
 | | `notewise mcp` | Run the MCP server |
 
-The MCP `import_transcript` tool also accepts pasted text. `notewise save --file -` reads standard
-input. Run `notewise COMMAND --help` for every option.
+The MCP `import_transcript` tool also accepts pasted text. `notewise save --file -` reads standard input. Run `notewise COMMAND --help` for every option.
 
 ### Scripting
 
-Add `--json` for machine-readable output with a `schema_version` field. A failure reports `code`,
-`message`, `hint` and `retryable`, and exits with a fixed status:
+Add `--json` for machine-readable output with a `schema_version` field. A failure reports `code`, `message`, `hint` and `retryable`, and exits with a fixed status:
 
 | Exit | Code | Exit | Code |
 | --- | --- | --- | --- |
@@ -207,8 +190,7 @@ A usage error, such as an unknown option, also exits with 2.
 
 ## Your notes
 
-This is a real run on the video above, with notes saved for two of its twelve parts, then
-`finalize --allow-gaps` and an export to all three formats:
+This is a real run on the video above, with notes saved for two of its twelve parts, then `finalize --allow-gaps` and an export to all three formats:
 
 ```text
 NoteWise/
@@ -222,8 +204,7 @@ NoteWise/
     └── 02_Series preview.md
 ```
 
-The start of the finished document. NoteWise adds the title and the timestamped headings; the text
-under them is what was saved for each part:
+The start of the finished document. NoteWise adds the title and the timestamped headings; the text under them is what was saved for each part:
 
 ```markdown
 # But what is a neural network? | Deep learning chapter 1
@@ -237,16 +218,11 @@ dauntingly difficult.
 
 A quiz is saved beside the notes as `<title>_quiz.md`.
 
-The output folder is `NOTEWISE_OUTPUT_DIR` if set, else `notes/` inside the Claude Code project
-(`CLAUDE_PROJECT_DIR`), else `~/NoteWise`. Saving different content over an existing section needs
-an explicit overwrite. If two videos share a title, the second name carries the video id.
+The output folder is `NOTEWISE_OUTPUT_DIR` if set, else `notes/` inside the Claude Code project (`CLAUDE_PROJECT_DIR`), else `~/NoteWise`. Saving different content over an existing section needs an explicit overwrite. If two videos share a title, the second name carries the video id.
 
-**PDF** is printed by an installed Edge, Chrome or Chromium. Without one you get an HTML file and a
-warning; print it from your browser.
+**PDF** is printed by an installed Edge, Chrome or Chromium. Without one you get an HTML file and a warning; print it from your browser.
 
-**Captions:** NoteWise uses the spoken language, preferring captions written by people over
-automatic ones. Ask for another with `--language` (or the `language` argument). It selects a
-caption track; the language your agent writes in is up to you.
+**Captions:** NoteWise uses the spoken language, preferring captions written by people over automatic ones. Ask for another with `--language` (or the `language` argument). It selects a caption track; the language your agent writes in is up to you.
 
 ## Configuration
 
@@ -275,12 +251,11 @@ In an MCP configuration, set them under the server's `env` key.
 | Server does not start in the client | Use the full path to `notewise`; run `notewise mcp` to see errors. |
 | Anything else | Run `notewise doctor`, then see `~/.notewise/logs/notewise.log`. |
 
-`doctor` output from a temporary home, shown as `~`, with other agents' lines removed. Add
-`--offline` to skip the version lookup:
+`doctor` output from a temporary home, shown as `~`, with other agents' lines removed. Add `--offline` to skip the version lookup:
 
 ```console
 $ notewise doctor
-ok    notewise: 2.0.0.dev0 on Python 3.13.13
+ok    notewise: 2.0.0 on Python 3.13.13
 ok    yt-dlp: 2026.12.12
 ok    latest notewise: Up to date.
 ok    latest yt-dlp: Up to date.
@@ -301,16 +276,11 @@ notewise setup --remove   # take NoteWise out of your agents
 uv tool uninstall notewise
 ```
 
-`update` upgrades NoteWise and yt-dlp with `uv tool` or pipx, whichever installed them, then
-refreshes what `setup` installed. For a pip, `uvx` or source install it prints the command for you
-to run. With `--json` it applies nothing unless you pass `--yes`. On Windows it changes nothing
-while a `notewise mcp` server is running, because the files are locked: close your agents first.
+`update` upgrades NoteWise and yt-dlp with `uv tool` or pipx, whichever installed them, then refreshes what `setup` installed. For a pip, `uvx` or source install, or an exact version pin on Windows, it prints the command for you to run. With `--json` it applies nothing unless you pass `--yes`. On Windows it changes nothing while a `notewise mcp` server is running, because the files are locked: close your agents first.
 
 ## Privacy and limits
 
-- No API key and no telemetry. NoteWise contacts YouTube for metadata and captions. Only
-  `notewise update` and `notewise doctor` ask PyPI for newer versions (5-second timeout;
-  `doctor --offline` skips it). The MCP server never does.
+- No API key and no telemetry. NoteWise contacts YouTube for metadata and captions. Only `notewise update` and `notewise doctor` ask PyPI for newer versions (5-second timeout; `doctor --offline` skips it). The MCP server never does.
 - Transcripts your agent reads are processed by that agent's model, under its provider's terms.
 - Audio and video are never downloaded or transcribed.
 - YouTube can block caption requests. NoteWise does not work around blocks.
@@ -320,15 +290,11 @@ Details are in the [security policy](SECURITY.md).
 
 ## Coming from 1.x
 
-2.0 is a rewrite. Your agent writes the notes, so the API keys, model settings, binaries and Docker
-image are gone. To keep the old behaviour, stay on 1.x: `uv tool install "notewise<2"`.
-NoteWise 2.0 leaves your existing files in `~/.notewise` alone.
+2.0 is a rewrite. Your agent writes the notes, so the API keys, model settings, binaries and Docker image are gone. To keep the old behaviour, stay on 1.x: `uv tool install "notewise<2"`. NoteWise 2.0 leaves your existing files in `~/.notewise` alone.
 
 ## Contributing
 
-Bug reports, client test results and pull requests are welcome. Start with
-[CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Thanks to the
-[projects NoteWise builds on](GRATITUDE.md).
+Bug reports, client test results and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Thanks to the [projects NoteWise builds on](GRATITUDE.md).
 
 ## License
 

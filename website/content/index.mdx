@@ -8,7 +8,7 @@ NoteWise is an MCP server, an agent skill and a command line tool that lets your
 ## Install
 
 ```bash
-uv tool install --compile-bytecode git+https://github.com/whoisjayd/notewise@v2
+uv tool install --compile-bytecode notewise
 notewise setup
 ```
 
@@ -23,15 +23,9 @@ Start a new agent session, then ask:
 
 The notes are written to `~/NoteWise`, or to `notes/` in your project with Claude Code.
 
-<Warning>
-  2.0 is a preview and is not on PyPI. A plain `uv tool install notewise` or `pip install notewise`
-  gives you [1.x](/migrate), which works differently.
-</Warning>
-
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs Python 3.11 or newer if you have none
-- Git
 - A coding agent: see [Agents](/agents)
 - Edge, Chrome or Chromium, only for [PDF export](/use/export#pdf)
 
@@ -43,7 +37,7 @@ notewise doctor
 ```
 
 ```text
-version: 2.0.0.dev0
+version: 2.0.0
 ```
 
 `doctor` prints one `ok`, `warn` or `fail` line per check. If `notewise` is not found, run `uv tool update-shell` and open a new terminal.

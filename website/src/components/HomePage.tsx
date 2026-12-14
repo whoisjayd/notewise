@@ -43,7 +43,7 @@ const QUESTIONS = [
   ],
   [
     "Which agents work with it?",
-    "notewise setup can register Claude Code, Codex, Cursor and others. None has been tested end to end with the preview yet.",
+    "notewise setup can register Claude Code, Codex, Cursor and others. Setup is tested with Claude Code, Codex and OpenCode.",
   ],
   [
     "Can YouTube block it?",
@@ -208,7 +208,7 @@ export function HomePage() {
               Agent setup
             </a>
             <Copyable text="notewise setup" label="setup command" />
-            <p>No agent has been tested end to end with the preview yet.</p>
+            <p>Setup is tested with Claude Code, Codex and OpenCode.</p>
           </li>
           <li>
             <h3>Ask for notes</h3>

@@ -8,7 +8,7 @@ const COLUMNS = [
       ["Install", "/install"],
       ["Sample notes", "/sample/bst-notes.pdf"],
       ["Releases", `${GITHUB_URL}/releases`],
-      ["PyPI (1.x)", PYPI_URL],
+      ["PyPI", PYPI_URL],
     ],
   ],
   [

@@ -9,8 +9,7 @@ NoteWise needs no configuration file and no API key. It reads a few environment 
 ## Variables
 
 <ParamField path="NOTEWISE_OUTPUT_DIR" type="path">
-  Where notes and exports are written. See [Output folder](/reference/files#output-folder) for the
-  default.
+  Where notes and exports are written. See [Output folder](/reference/files#output-folder) for the default.
 </ParamField>
 
 <ParamField path="NOTEWISE_HOME" type="path" default="~/.notewise">
@@ -18,8 +17,7 @@ NoteWise needs no configuration file and no API key. It reads a few environment 
 </ParamField>
 
 <ParamField path="NOTEWISE_COOKIE_FILE" type="path">
-  A cookie file in Netscape format, for videos your account can see. NoteWise reads it and never
-  rewrites it. Only the primary extractor (`yt-dlp`) uses it, not the fallback.
+  A cookie file in Netscape format, for videos your account can see. NoteWise reads it and never rewrites it. Only the primary extractor (`yt-dlp`) uses it, not the fallback.
 </ParamField>
 
 <ParamField path="NOTEWISE_PROXY" type="URL">
@@ -37,9 +35,7 @@ NoteWise needs no configuration file and no API key. It reads a few environment 
 `CLAUDE_PROJECT_DIR` is set by Claude Code. When `NOTEWISE_OUTPUT_DIR` is unset, notes go to `notes/` inside that project.
 
 <Warning>
-  A cookie file gives access to your account, and automated requests with it can get the account
-  restricted. Use it only when needed, ideally with a spare account, and keep it out of
-  repositories.
+  A cookie file gives access to your account, and automated requests with it can get the account restricted. Use it only when needed, ideally with a spare account, and keep it out of repositories.
 </Warning>
 
 ## Where to set them

@@ -56,7 +56,7 @@ export const DOCS_NEXT: Record<string, readonly (readonly [string, string])[]> =
     ["reference/configuration", "Set the output folder, cookie file or proxy."],
   ],
   migrate: [
-    ["index", "Install the 2.0 preview."],
+    ["index", "Install NoteWise."],
     ["agents", "Connect the agent you already use."],
   ],
   troubleshooting: [

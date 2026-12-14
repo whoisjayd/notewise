@@ -36,7 +36,9 @@ export function Page({ children, current }: { children: ReactNode; current?: str
           current={current}
           start={
             <p className="announce">
-              <a href="/docs/migrate">2.0 is a preview on GitHub. See what changed from 1.x ›</a>
+              <a href="/docs/migrate">
+                NoteWise 2.0: your coding agent writes the notes. What changed from 1.x ›
+              </a>
             </p>
           }
         />

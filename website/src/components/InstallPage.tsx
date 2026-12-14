@@ -6,7 +6,7 @@ import { Page } from "./Page";
 const STEPS = [
   {
     title: "Install the command",
-    text: "Use a command from the top of this page. The preview needs uv and Git, and uv installs Python 3.11 or newer if you have none. Then confirm the command runs.",
+    text: "Use a command from the top of this page. uv installs Python 3.11 or newer if you have none. Then confirm the command runs.",
     code: null,
   },
   {

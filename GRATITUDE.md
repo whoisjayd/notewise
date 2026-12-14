@@ -16,20 +16,14 @@ NoteWise stands on open-source software. Thank you to the people who build and m
 
 - [markdown-it-py](https://github.com/executablebooks/markdown-it-py): Markdown rendering
 - [nh3](https://github.com/messense/nh3): HTML sanitizing
-- [python-docx](https://github.com/python-openxml/python-docx) and
-  [html2docx](https://github.com/erezlife/html2docx): DOCX files
+- [python-docx](https://github.com/python-openxml/python-docx) and [html2docx](https://github.com/erezlife/html2docx): DOCX files
 - [latex2mathml](https://github.com/roniemartinez/latex2mathml): mathematics
 - [Pygments](https://pygments.org/): code highlighting
 
 ## Building and testing
 
-- [uv](https://github.com/astral-sh/uv), [Ruff](https://github.com/astral-sh/ruff) and
-  [ty](https://github.com/astral-sh/ty)
-- [pytest](https://github.com/pytest-dev/pytest),
-  [pytest-cov](https://github.com/pytest-dev/pytest-cov) and
-  [Hypothesis](https://github.com/HypothesisWorks/hypothesis)
-- [import-linter](https://github.com/seddonym/import-linter),
-  [Poe the Poet](https://github.com/nat-n/poethepoet) and
-  [pre-commit](https://github.com/pre-commit/pre-commit)
+- [uv](https://github.com/astral-sh/uv), [Ruff](https://github.com/astral-sh/ruff) and [ty](https://github.com/astral-sh/ty)
+- [pytest](https://github.com/pytest-dev/pytest), [pytest-cov](https://github.com/pytest-dev/pytest-cov) and [Hypothesis](https://github.com/HypothesisWorks/hypothesis)
+- [import-linter](https://github.com/seddonym/import-linter), [Poe the Poet](https://github.com/nat-n/poethepoet) and [pre-commit](https://github.com/pre-commit/pre-commit)
 
 If you maintain one of these and want it described differently, please open an issue.

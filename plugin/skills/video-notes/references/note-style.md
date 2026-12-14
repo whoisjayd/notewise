@@ -1,15 +1,12 @@
 # Note style
 
-Write a chapter of a good textbook that could be printed and read as it is. The test: someone who never saw the video, and has only these notes, can explain the
-idea, use it and answer questions about it. A shorter retelling in the original order fails that test.
+Write a chapter of a good textbook that could be printed and read as it is. The test: someone who never saw the video, and has only these notes, can explain the idea, use it and answer questions about it. A shorter retelling in the original order fails that test.
 
-Be as detailed as the material allows and highly structured. Both are requirements, not style
-preferences: a short or shapeless chapter has failed even if every sentence in it is right.
+Be as detailed as the material allows and highly structured. Both are requirements, not style preferences: a short or shapeless chapter has failed even if every sentence in it is right.
 
 ## The template
 
-Every set of notes has this shape, in this order. Do not add, drop or reorder the fixed sections.
-NoteWise checks the shape when the finished chapter is saved and names what is missing.
+Every set of notes has this shape, in this order. Do not add, drop or reorder the fixed sections. NoteWise checks the shape when the finished chapter is saved and names what is missing.
 
 ```markdown
 # Title                          added by finalize_note; keep it

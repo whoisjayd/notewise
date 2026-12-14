@@ -141,15 +141,13 @@ Upgrades NoteWise and `yt-dlp`, only when you run it.
     notewise update --check
     ```
 
-    It asks PyPI, waiting at most 5 seconds. This is a run from a source checkout of the preview:
+    It asks PyPI, waiting at most 5 seconds:
 
     ```text
-    notewise: 2.0.0.dev0 (newest: 1.8.1)
+    notewise: 2.0.0 (newest: 2.0.0)
     yt-dlp: 2026.12.12 (newest: 2026.12.12)
     Already up to date.
     ```
-
-    The preview is newer than the latest release on PyPI, which is 1.x.
 
   </Step>
   <Step title="Upgrade">
@@ -166,7 +164,7 @@ What it can do depends on how NoteWise was installed:
 
 | Installed with                  | What `update` does                                                                   |
 | ------------------------------- | ------------------------------------------------------------------------------------ |
-| `uv tool install`               | Runs `uv tool upgrade`, or reinstalls the latest release if you had pinned a version |
+| `uv tool install`               | Runs `uv tool upgrade`. With an exact version pin on Windows, prints the command to run |
 | pipx                            | Upgrades `notewise` and `yt-dlp` inside the pipx environment                         |
 | `uvx`, pip or a source checkout | Prints the command for you to run                                                    |
 
@@ -176,12 +174,12 @@ With `--json` it never prompts, so add `--yes` to apply:
 {
   "schema_version": 1,
   "packages": [
-    { "name": "notewise", "current": "2.0.0.dev0", "latest": "1.8.1" },
+    { "name": "notewise", "current": "2.0.0", "latest": "2.0.0" },
     { "name": "yt-dlp", "current": "2026.12.12", "latest": "2026.12.12" }
   ],
   "update_available": false,
-  "install_method": "source",
-  "command": ["git", "pull", "&&", "uv", "sync"],
+  "install_method": "uv-tool",
+  "command": ["/home/you/.local/bin/uv", "tool", "upgrade", "--compile-bytecode", "notewise"],
   "applied": false,
   "detail": "Already up to date."
 }
