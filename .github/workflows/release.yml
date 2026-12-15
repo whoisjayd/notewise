@@ -6,6 +6,8 @@ name: Release
 on:
   push:
     branches: [main]
+    # Website-only changes are not a package release.
+    paths-ignore: ['website/**']
   workflow_dispatch:
 
 permissions: {}
