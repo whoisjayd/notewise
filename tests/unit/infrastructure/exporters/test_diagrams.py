@@ -1,7 +1,9 @@
 import base64
 import html
 import json
+import os
 import subprocess
+import sys
 
 import pytest
 
@@ -170,6 +172,10 @@ def test_docx_keeps_diagrams_as_code_and_says_so(tmp_path):
 
 
 @pytest.mark.skipif(find_browser() is None, reason="needs Edge, Chrome or Chromium")
+@pytest.mark.skipif(
+    sys.platform == "linux" and bool(os.environ.get("CI")),
+    reason="hosted Linux runners block the browser sandbox",
+)
 def test_a_real_browser_draws_and_rejects_diagrams():
     browser = find_browser()
     assert browser is not None
