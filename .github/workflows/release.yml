@@ -6,8 +6,6 @@ name: Release
 on:
   push:
     branches: [main]
-    # Website-only changes are not a package release.
-    paths-ignore: ['website/**']
   workflow_dispatch:
 
 permissions: {}
@@ -30,7 +28,26 @@ jobs:
       created: ${{ steps.release.outputs.release_created }}
       tag: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+      # Website-only pushes are not a package release. The diff is read from
+      # git, not from GitHub's path filter, which gives up on large pushes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Skip website-only pushes
+        id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          skip=false
+          if changed=$(git diff --name-only "$BEFORE" "$AFTER" 2>/dev/null) && [ -n "$changed" ] \
+            && ! grep -qv '^website/' <<<"$changed"; then
+            skip=true
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+      - if: steps.scope.outputs.skip != 'true'
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         id: release
         with:
           # A token of its own, so CI runs on the release pull request.
