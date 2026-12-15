@@ -125,8 +125,8 @@ export const Route = createRootRoute({
         name: "twitter:image:alt",
         content: OG_IMAGE_ALT,
       },
-      { name: "twitter:site", content: "@whynotjaydeep" },
-      { name: "twitter:creator", content: "@whynotjaydeep" },
+      { name: "twitter:site", content: "@jaydeepsolankee" },
+      { name: "twitter:creator", content: "@jaydeepsolankee" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
