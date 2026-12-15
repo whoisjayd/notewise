@@ -1,5 +1,4 @@
 import { GITHUB_URL, PYPI_URL } from "@/lib/siteMeta";
-import { Brand } from "./Brand";
 
 const COLUMNS = [
   [
@@ -15,8 +14,8 @@ const COLUMNS = [
     "Docs",
     [
       ["Introduction", "/docs"],
-      ["Connect an agent", "/docs/agents"],
-      ["CLI reference", "/docs/reference/cli"],
+      ["Connect your agent", "/docs/agents"],
+      ["CLI", "/docs/reference/cli"],
       ["Troubleshooting", "/docs/troubleshooting"],
     ],
   ],
@@ -42,22 +41,20 @@ const COLUMNS = [
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div className="footer-about">
-        <Brand />
-        <p>Study notes from videos, written by your coding agent.</p>
+      <div className="footer-grid">
+        {COLUMNS.map(([title, links]) => (
+          <nav key={title} aria-label={title}>
+            <p className="label">{title}</p>
+            <ul>
+              {links.map(([name, href]) => (
+                <li key={name}>
+                  <a href={href}>{name}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
       </div>
-      {COLUMNS.map(([title, links]) => (
-        <nav key={title} aria-label={title}>
-          <p className="label">{title}</p>
-          <ul>
-            {links.map(([name, href]) => (
-              <li key={name}>
-                <a href={href}>{name}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      ))}
       <p className="legal">
         An open-source tool by <a href="https://github.com/whoisjayd">whoisjayd</a>.{" "}
         <a href={`${GITHUB_URL}/blob/main/LICENSE`}>Apache-2.0</a>. Not affiliated with YouTube.

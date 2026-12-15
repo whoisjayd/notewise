@@ -1,11 +1,13 @@
 ---
-title: "Transcripts"
-description: "Import your own SRT, VTT, TXT or pasted transcript when a video has no captions, YouTube blocks the request, or the source is not on YouTube."
+title: "Use your own transcript"
+description: "Import an SRT, VTT or TXT file or pasted text when a video has no captions, YouTube blocks the request or the source is not on YouTube."
 ---
 
-A transcript you supply, as a file or pasted text, replaces the captions NoteWise would have fetched.
+A transcript that you supply, as a file or as pasted text, takes the place of the captions that NoteWise would fetch. This guide shows how to import one, with or without a video link, and what an import accepts.
 
-## Setup
+## Import a file
+
+Give your agent the file, a title and, if you have it, the video link. The agent calls [`import_transcript`](/reference/mcp-tools#import_transcript), and from a shell you run [`notewise import`](/reference/cli#import).
 
 <Tabs>
   <Tab title="Ask your agent">
@@ -36,19 +38,13 @@ A transcript you supply, as a file or pasted text, replaces the captions NoteWis
 }
 ```
 
-From here the steps are the same as for [any video](/use/notes). The language is `und` (undetermined), and there are no chapters, because the file carries neither.
+From here the steps are the same as for [any video](/use/notes#follow-the-steps). The language is `und` (undetermined) and there are no chapters, because a caption file carries neither.
 
-To paste text instead, give it to your agent. The `import_transcript` tool takes `text` in place of `path`.
+To paste text instead, give it to your agent. `import_transcript` takes `text` in place of `path`.
 
-| Field            | Required         | Description                      |
-| ---------------- | ---------------- | -------------------------------- |
-| `title`          | Yes              | Title of the notes               |
-| `path` or `text` | Yes, one of them | A file, or the pasted transcript |
-| `url`            | No               | The video it belongs to          |
+## Import without a link
 
-## Without a link
-
-Without `--url` the same file gets an id made from its content:
+Without `--url`, the same file gets an id made from its content, and its headings carry no timestamp links.
 
 ```json
 {
@@ -65,20 +61,24 @@ Without `--url` the same file gets an id made from its content:
 }
 ```
 
-| With `--url`                                        | Without            |
-| --------------------------------------------------- | ------------------ |
-| Uses the YouTube video id                           | Uses a `local-` id |
+| With `--url`                                       | Without `--url`    |
+| -------------------------------------------------- | ------------------ |
+| Uses the YouTube video id                          | Uses a `local-` id |
 | Headings can link to moments, if the file has times | No links           |
 
-Plain text has no times, so it gets no timestamp links even with a link.
+Plain text has no times, so it gets no timestamp links even when you give a link.
 
-## Files
+## What an import accepts
 
-- `.srt`, `.vtt` or `.txt`
-- UTF-8, up to 5 MB
-- A regular file, not a symbolic link
+A file must meet these conditions:
 
-## Problems
+- It is `.srt`, `.vtt` or `.txt`.
+- It is UTF-8 and at most 5 MB.
+- It is a regular file, not a symbolic link.
+
+## Handle problems
+
+A file that does not exist returns [`not_found`](/reference/errors#not_found):
 
 ```json
 {
@@ -93,5 +93,5 @@ Plain text has no times, so it gets no timestamp links even with a link.
 ```
 
 - Importing the same content again returns the same `video_id` with its saved sections.
-- If sections are saved for a video and the new transcript would split differently, the import is refused, so sections keep matching.
-- A transcript in a language you did not expect is imported as it is. Tell your agent which language to write in.
+- If sections are saved for a video and the new transcript would split differently, the import is refused, so that sections keep matching their parts.
+- A transcript in an unexpected language is imported as it is. Tell your agent which language to write in.

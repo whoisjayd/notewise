@@ -92,7 +92,7 @@ export function docsMdx() {
               pre(this: { options: { lang: string; meta?: { __raw?: string } } }, node: Node) {
                 const meta = this.options.meta?.__raw ?? "";
                 const file = meta.replace(/\{[\d,-]*\}/, "").trim();
-                node.properties = { ...node.properties, "data-file": file || this.options.lang };
+                node.properties = { ...node.properties, "data-file": file || undefined };
               },
             },
           ],

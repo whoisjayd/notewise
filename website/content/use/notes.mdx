@@ -1,19 +1,19 @@
 ---
-title: "Notes"
-description: "How NoteWise makes notes from one video: your agent writes a section per transcript part, coverage is checked, a draft is edited and work resumes."
+title: "Write notes from a video"
+description: "Ask your agent for study notes from a YouTube video, choose the caption language, follow the steps NoteWise runs and resume work that stopped."
 ---
 
-Notes are a Markdown document that your agent writes from a video's captions, one transcript part at a time, while NoteWise splits, tracks and saves.
+This guide shows how to get notes from one video, and what happens between your request and the finished file. It assumes that you have [connected an agent](/agents). For a lecture that runs for hours, use [Write notes for a long video](/use/long-videos) as well.
 
-## Setup
+## Ask for the notes
 
-With a [connected agent](/agents), ask:
+Give your agent a link and say what you want. The agent follows the `video-notes` skill, so a short request is enough.
 
 ```text
 Make study notes from https://www.youtube.com/watch?v=emrHcqEvXpw
 ```
 
-The agent names the file it wrote. This is the start of a draft made from that video:
+The agent names the file it wrote. This is the start of the draft that the request above produced:
 
 ```markdown 9.1 Uniform Circular Motion.md
 # 9.1 Uniform Circular Motion
@@ -26,18 +26,20 @@ For motion on a circle of radius $r$, the velocity has magnitude $r\,\frac{d\the
 - The direction of the velocity still changes from point to point, so there is an acceleration.
 ```
 
-Watch, `youtu.be`, Shorts, live and embed links work, as does the 11-character video id. A watch link that also carries `list=` means this one video.
+NoteWise accepts watch, `youtu.be`, Shorts, live and embed links, and the 11-character video id. A watch link that also carries `list=` means this one video. For a whole playlist, see [Work through a playlist](/use/playlists).
 
-## What happens
+## Follow the steps
 
-1. `get_video` looks up the video and lists its parts.
-2. For each part, `get_transcript` reads it and `save_note` stores its section.
-3. `finalize_note` assembles a draft once every part is saved.
-4. `save_note` with `overwrite` replaces the draft with the edited chapter.
+One video takes four steps. Your agent runs them as [MCP tools](/reference/mcp-tools), and you can run the same steps yourself with the [CLI](/reference/cli).
 
-The same steps work from a shell:
+1. [`get_video`](/reference/mcp-tools#get_video) looks up the video and lists its [parts](/explain/parts).
+2. For each part, [`get_transcript`](/reference/mcp-tools#get_transcript) reads the text and [`save_note`](/reference/mcp-tools#save_note) stores the section the agent wrote.
+3. [`finalize_note`](/reference/mcp-tools#finalize_note) assembles a [draft](/explain/drafts#drafts) once every part has a section.
+4. [`read_note`](/reference/mcp-tools#read_note) and [`edit_note`](/reference/mcp-tools#edit_note) check and correct the draft. See [Check and correct notes](/use/edit-notes).
 
-<Steps titleSize="h3">
+These are the commands behind the steps, with the output they printed for the example video.
+
+<Steps>
   <Step title="Look up the video">
     ```bash
     notewise video https://www.youtube.com/watch?v=emrHcqEvXpw --json
@@ -65,7 +67,7 @@ The same steps work from a shell:
     The `languages` list is shortened here.
 
   </Step>
-  <Step title="It reads, writes and saves each part">
+  <Step title="Read and save each part">
     ```bash
     notewise transcript emrHcqEvXpw --part 2 --json
     ```
@@ -82,14 +84,14 @@ The same steps work from a shell:
     }
     ```
 
-    Some fields are left out. The text is what YouTube's captions say, errors included. Your agent writes a section and saves it at once:
+    Some fields are left out. The text is what YouTube's captions say, errors included. The agent writes a section and saves it at once:
 
     ```bash
     notewise save emrHcqEvXpw --part 2 --file part2.md --json
     ```
 
   </Step>
-  <Step title="It finishes the document">
+  <Step title="Assemble the document">
     ```bash
     notewise finalize emrHcqEvXpw --json
     ```
@@ -98,115 +100,25 @@ The same steps work from a shell:
     {"schema_version": 1, "video_id": "emrHcqEvXpw", "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion.md", "missing_parts": []}
     ```
 
-    This is the [draft](/use/notes#editing). The skill then has the agent edit it into one chapter.
+    The skill then has the agent read the draft and edit it into one chapter.
 
   </Step>
 </Steps>
 
-## Parts
+## Choose the caption language
 
-- Each chapter is one part. Speech before the first chapter becomes a part called `Introduction`.
-- A chapter longer than 14,000 bytes, or a long video without chapters, is split further. Those parts are numbered, for example `Setup (2)`.
-- Splits fall between caption lines. No caption is dropped.
+By default NoteWise picks the spoken language of the video. It prefers captions that a person wrote over automatic ones, then English, then the first track, and it never uses machine-translated tracks.
 
-Here is a real video, [9.1 Uniform Circular Motion](https://www.youtube.com/watch?v=emrHcqEvXpw) from MIT OpenCourseWare. It has three chapters that start at 1:08, 1:36 and 2:16, so NoteWise reports four parts:
+Name a track only when you want those captions: pass `--language hi` to [`notewise video`](/reference/cli#video), or ask your agent. This does not set the language of the notes. For that, ask in the prompt, for example `Write the notes in Spanish`. Once a section is saved, the caption language of that video is fixed, so that [part numbers](/explain/parts#why-part-numbers-stay-fixed) keep pointing at the same text.
 
-| Part | Title                                    | Starts |
-| ---- | ---------------------------------------- | ------ |
-| 1    | Introduction                             | 0:03   |
-| 2    | The Derivative of Velocity               | 1:09   |
-| 3    | Calculate the Derivative of the Velocity | 1:38   |
-| 4    | Chain Rule                               | 2:16   |
+## Resume work that stopped
 
-The times are those of the first caption line in each part, so they can differ by a second or two from the chapter marks.
-
-## Coverage
-
-Every `save_note` result lists the parts that still have no section:
-
-```json
-{
-  "schema_version": 1,
-  "video_id": "emrHcqEvXpw",
-  "kind": "notes",
-  "part": 2,
-  "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion\\02_The Derivative of Velocity.md",
-  "missing_parts": [3, 4]
-}
-```
-
-`finalize_note` refuses to build the document while that list is not empty:
-
-```json
-{
-  "schema_version": 1,
-  "error": {
-    "code": "invalid_input",
-    "message": "Parts without a section: 3, 4.",
-    "hint": "Save them with save_note, or pass allow_gaps=true.",
-    "retryable": false
-  }
-}
-```
-
-If you have started saving parts, saving a whole document is refused in the same way, so parts cannot be skipped by writing around them.
-
-<Note>
-  Coverage proves that each part has a section, not that the section is good. Read your notes before you rely on them.
-</Note>
-
-### Gaps
-
-Ask for an incomplete document when you want one. The agent passes `allow_gaps`, and the result lists what is missing.
-
-A part that only repeats an earlier idea does not need padding: the agent can save a section that holds only an HTML comment such as `<!-- covered in "Uniform circular motion" -->`. The part counts as covered and adds nothing to the document.
-
-## Drafts
-
-`finalize_note` joins the sections in order under the video title.
-
-- A section that starts with its own heading keeps it. Its headings are moved down so the highest one is level 2.
-- A section without a heading gets the part title as a heading, with a timestamp link.
-- Footnotes from all sections are renumbered, and a repeated source is listed once.
-
-The draft ends with a hidden marker line, `<!-- notewise:draft -->`. While the marker is there, running `finalize_note` again replaces the draft.
-
-## Editing
-
-The `video-notes` skill then has the agent read the draft, reorder and merge it, and save the whole document without a part number and without the marker. The section files stay as they were.
-
-From then on the document is protected:
-
-```json
-{
-  "schema_version": 1,
-  "error": {
-    "code": "output_exists",
-    "message": "The final document was edited and would be replaced.",
-    "hint": "Keep it, or pass overwrite=true to rebuild it from the parts.",
-    "retryable": false
-  }
-}
-```
-
-<Warning>
-If you edit a draft yourself, delete the `<!-- notewise:draft -->` line. A document that still has the marker counts as an untouched draft, and the next `finalize_note` replaces it.
-</Warning>
-
-Whenever a document or section is replaced, the previous version is kept beside it as `<name>.md.bak`. Only one backup is kept.
-
-The skill asks the agent to check claims with whatever research tools it has and to footnote sources and corrections. With none, the notes carry the footnote `These notes have not been checked against outside sources.` NoteWise itself checks nothing: this is behaviour of your agent following the skill, and it can get it wrong.
-
-## Language
-
-NoteWise picks the spoken language of the video, preferring captions written by a person over automatic ones, then English, then the first track. It never uses machine-translated tracks.
-
-Name a track only when you want those captions: `--language hi`, or ask your agent. This does not set the language of the notes. For that, just ask: `Write the notes in Spanish`. The caption language is fixed once a section is saved.
-
-## Resume
-
-Ask the agent to continue. `get_video` returns `saved_parts`, only the missing parts are written, and the transcript is cached, so YouTube is not asked again. If `finalize_note` answers `output_exists`, the chapter was already edited and is left alone.
+A stopped session loses nothing. Ask the agent to continue: [`get_video`](/reference/mcp-tools#get_video) returns `saved_parts`, only the missing parts are written, and the transcript is cached, so YouTube is not asked again.
 
 - Saving identical content again changes nothing.
-- Saving different content over a section fails unless overwrite is requested.
-- Once any section is saved, the caption language of that video is fixed, so part numbers keep pointing at the same text.
+- Saving different content over a section fails with [`output_exists`](/reference/errors#output_exists) unless you ask for an overwrite.
+- If `finalize_note` answers `output_exists`, you already edited the document, and it is left alone. See [Coverage, drafts and edits](/explain/drafts#edited-documents).
+
+<Note>
+  NoteWise checks that every part has a section, not that the writing is right. Read your notes before you rely on them.
+</Note>

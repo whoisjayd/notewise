@@ -12,3 +12,9 @@ export const OG_IMAGE = `${SITE_URL}/og-image.png`;
 export function absoluteSiteUrl(path: string) {
   return `${SITE_URL}${path}`;
 }
+
+/** Where a docs page's source lives, on the branch this site was built from. */
+export function editUrl(slug: string) {
+  const branch = import.meta.env.VITE_DOCS_BRANCH || "main";
+  return `${GITHUB_URL}/blob/${branch}/website/content/${slug}.mdx`;
+}

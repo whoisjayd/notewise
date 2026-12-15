@@ -3,18 +3,20 @@ title: "Troubleshooting"
 description: "Fix NoteWise problems by symptom: missing tools in your agent, videos that will not load, documents that will not finalize, exports and updates that fail."
 ---
 
-Start with `notewise doctor`. It checks the installation, folders and agent setup, and changes nothing. If you already have an error code, go to [Error codes](/reference/errors).
+This page lists problems by what you see. Start with [`notewise doctor`](/reference/cli#doctor), which checks the installation, folders and agent setup and changes nothing. If you already have an error code, go to [Error codes](/reference/errors).
 
 ## The agent does not see the tools
+
+Most agents read MCP settings only at startup. Work through these steps in order.
 
 <Steps>
   <Step title="Check the command">
     Run `notewise --version` in a new terminal. If it is not found, run `uv tool update-shell`.
   </Step>
   <Step title="Check the registration">
-    Run `notewise doctor`. Fix lines marked not set up with `notewise setup`, or see [Connect your agent](/agents).
+    Run `notewise doctor`. Fix lines marked not set up with [`notewise setup`](/reference/cli#setup), or see [Connect your agent](/agents).
   </Step>
-  <Step title="Start a new session">Most agents read MCP settings only at startup.</Step>
+  <Step title="Start a new session">Close the agent completely and open it again.</Step>
   <Step title="Check the start-up time">
     A server run through `uvx` downloads dependencies on first start and can time out. Install it with `uv tool install` instead.
   </Step>
@@ -22,31 +24,35 @@ Start with `notewise doctor`. It checks the installation, folders and agent setu
 
 ## A video will not load
 
+Find the message that you see, then do what the last column says.
+
 | You see                                              | Cause                                | Do this                                                           |
 | ---------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------- |
-| [`no_captions`](/reference/errors#no_captions)       | No captions, or not in that language | Omit the language, or [import a transcript](/use/transcripts)     |
+| [`no_captions`](/reference/errors#no_captions)       | No captions, or not in that language | Omit the language, or [use your own transcript](/use/transcripts) |
 | [`blocked`](/reference/errors#blocked)               | YouTube is refusing your network     | Stop and wait. Retrying prolongs it                               |
-| [`token_required`](/reference/errors#token_required) | YouTube wants a proof of origin      | [Update](/agents#update), or import a transcript                  |
+| [`token_required`](/reference/errors#token_required) | YouTube wants a proof of origin      | [Update](/reference/cli#update), or import a transcript                  |
 | [`unavailable`](/reference/errors#unavailable)       | Private, removed or restricted       | Check the link. Use a cookie file only if your account has access |
 | [`upstream`](/reference/errors#upstream)             | Another failure reading YouTube      | Retry once, then update                                           |
 
 ## The document will not finalize
 
-- `Parts without a section: 3, 4.` Ask the agent to continue: it writes the missing parts. See [Parts and coverage](/use/notes#coverage).
-- `The final document was edited and would be replaced.` Your edited chapter is protected. See [Drafts and editing](/use/notes#editing).
+These messages mean that the document is protected or incomplete.
+
+- `Parts without a section: 3, 4.` Ask the agent to continue: it writes the missing parts. See [Coverage](/explain/drafts#coverage).
+- `The final document was edited and would be replaced.` Your edited chapter is protected. See [Edited documents](/explain/drafts#edited-documents).
 
 ## Notes are in an unexpected folder
 
-The MCP server uses the environment your agent gives it. With Claude Code the default is `notes/` inside the project. See [Output folder](/reference/files#output-folder) and [Configuration](/reference/configuration).
+The MCP server uses the environment that your agent gives it. With Claude Code the default is `notes/` inside the project. See [Output folder](/reference/files#output-folder) and [Configuration](/reference/configuration).
 
 ## You got HTML instead of PDF
 
-No supported browser was found, or printing failed. Install Edge, Chrome or Chromium, or set `NOTEWISE_BROWSER`. See [PDF](/use/export#pdf).
+No supported browser was found, or printing failed. Install Edge, Chrome or Chromium, or set [`NOTEWISE_BROWSER`](/reference/configuration#NOTEWISE_BROWSER). See [Export a PDF](/use/export#export-a-pdf).
 
 ## Update refuses to run
 
-`NoteWise is running elsewhere` means another process, such as `notewise mcp`, has files open. Close your agents and run `notewise update` again.
+`NoteWise is running elsewhere` means that another process, such as `notewise mcp`, has files open. Close your agents and run [`notewise update`](/reference/cli#update) again.
 
 ## Still stuck
 
-Look at `~/.notewise/logs/notewise.log`, then [open an issue](https://github.com/whoisjayd/notewise/issues) with the version, operating system, command and error text. Remove anything private from the log first.
+Read `~/.notewise/logs/notewise.log` (see [State and logs](/reference/files#state-and-logs)), then [open an issue](https://github.com/whoisjayd/notewise/issues) with the version, operating system, command and error text. Remove anything private from the log first.

@@ -2,24 +2,23 @@
 title: "Files and storage"
 sidebarTitle: "Files"
 description: "Where NoteWise writes notes, how files and folders are named, how overwrites and backups work, and what is kept in the state database and log files."
-keywords: ["output folder", "file names", "backup", "state.db", "logs"]
 ---
 
-NoteWise keeps two things apart: your notes, which are plain files you own, and its own state, which caches what it fetched and tracks jobs.
+NoteWise keeps two things apart: your notes, which are plain files that you own, and its own state, which caches what it fetched and tracks jobs. This page describes where each lives, how files are named and how overwrites and backups work.
 
 ## Output folder
 
-The first of these that applies:
+NoteWise writes notes and exports to one folder, the first of these that applies:
 
 1. `NOTEWISE_OUTPUT_DIR`
 2. `notes/` in the project folder, when `CLAUDE_PROJECT_DIR` is set
 3. `~/NoteWise`
 
-All writes stay inside this folder. Tools accept video ids, never output paths.
+All writes stay inside this folder. Tools accept video ids, never output paths. Set the first variable in [Configuration](/reference/configuration#NOTEWISE_OUTPUT_DIR).
 
 ## Layout
 
-This is the output folder after notes, a quiz and exports for one video:
+This is the output folder after notes, a quiz and exports for one video, with the table that explains each path:
 
 <Tree>
   <Tree.Folder name="NoteWise" defaultOpen>
@@ -47,12 +46,15 @@ This is the output folder after notes, a quiz and exports for one video:
 | `<title>.md`                    | The final notes                       |
 | `<title>_quiz.md`               | The quiz                              |
 | `<title>.html`, `.pdf`, `.docx` | Exports                               |
+| `<title>_quiz.anki.txt`         | Anki cards from a quiz                |
 
 Names are made safe for Windows, macOS and Linux, and shortened when needed. When another video or file already uses a title, the name gets the video id: `Title (video_id)`.
 
-How sections become a document is described in [Drafts and editing](/use/notes#editing).
+How sections become a document is described in [Coverage, drafts and edits](/explain/drafts).
 
 ## Overwrites and backups
+
+Writes are careful, so a stopped run never damages your notes.
 
 - Writes are atomic: you see the old file or the new one, never half a file.
 - Saving identical content changes nothing.
@@ -61,12 +63,12 @@ How sections become a document is described in [Drafts and editing](/use/notes#e
 - Symbolic links and junctions inside the output folder are refused.
 
 <Note>
-  The `.bak` file holds only the version before the last change. See [Editing by hand](/use/notes#editing) before you edit a draft.
+  The `.bak` file holds only the version before the last change. See [Edited documents](/explain/drafts#edited-documents) before you edit a draft.
 </Note>
 
 ## State and logs
 
-In `NOTEWISE_HOME`, `~/.notewise` by default:
+NoteWise keeps its cache and logs in [`NOTEWISE_HOME`](/reference/configuration#NOTEWISE_HOME), `~/.notewise` by default.
 
 | Path                | Contents                                                                          |
 | ------------------- | --------------------------------------------------------------------------------- |

@@ -2,21 +2,20 @@
 title: "Error codes"
 sidebarTitle: "Errors"
 description: "All NoteWise error codes with their exit status, whether a retry helps, what causes each one and what to do, for the MCP server and the command line."
-keywords: ["errors", "exit codes", "invalid_input", "blocked", "no_captions", "output_exists"]
 ---
 
-Every NoteWise error has a `code`, a `message`, a `hint` and a `retryable` flag. The codes are the same in [MCP tool errors](/reference/mcp-tools#errors) and in the [command line](/reference/cli#exit-codes), and are part of the stable interface. The hint in an error is specific to your case. If you have a symptom rather than a code, use [Troubleshooting](/troubleshooting).
+Every NoteWise error has a `code`, a `message`, a `hint` and a `retryable` flag. The codes are the same in [MCP tool errors](/reference/mcp-tools#tool-errors) and in the [command line](/reference/cli#exit-codes), and they are part of the stable interface. The hint is specific to your case. If you have a symptom rather than a code, use [Troubleshooting](/troubleshooting).
 
 ## What an error looks like
 
-In a shell without `--json`:
+In a shell without `--json`, an error prints to standard error:
 
 ```text
 Error (invalid_input): There is no part 9.
 Pass a part from 1 to 4.
 ```
 
-With `--json`:
+With `--json`, the error is an object on standard output:
 
 ```json
 {
@@ -31,6 +30,8 @@ With `--json`:
 ```
 
 ## All codes
+
+Every error carries a code and an exit code, which the [CLI](/reference/cli#exit-codes) returns. A retryable error may succeed if you try again.
 
 | Code                                | Exit | Retryable  |
 | ----------------------------------- | ---- | ---------- |
@@ -52,31 +53,31 @@ An argument is wrong: not a YouTube link, a playlist where a video is expected, 
 
 ## not_found
 
-The video, job, file or document is not known yet. Call `get_video` or `import_transcript` before reading or saving, finalize before exporting, and use the `job_id` from `open_job`.
+The video, job, file or document is not known yet. Call [`get_video`](/reference/mcp-tools#get_video) or [`import_transcript`](/reference/mcp-tools#import_transcript) before reading or saving, finalize before exporting, and use the `job_id` from [`open_job`](/reference/mcp-tools#open_job).
 
 ## no_captions
 
-The video has no captions, or none in the language you asked for. The hint lists the available languages. Omit the language, or [import a transcript](/use/transcripts).
+The video has no captions, or none in the language you asked for. The hint lists the available languages. Omit the language, or [use your own transcript](/use/transcripts).
 
 ## blocked
 
-YouTube is refusing requests from your network, usually after many requests or from a shared or cloud address. Stop and wait: retrying now prolongs it. Meanwhile, import a transcript, or set a [cookie file or proxy](/reference/configuration).
+YouTube is refusing requests from your network, usually after many requests or from a shared or cloud address. Stop and wait: retrying now prolongs it. Meanwhile, [import a transcript](/use/transcripts), or set a [cookie file](/reference/configuration#NOTEWISE_COOKIE_FILE) or [proxy](/reference/configuration#NOTEWISE_PROXY).
 
 ## token_required
 
-YouTube demands a proof-of-origin token for these captions. [Upgrade NoteWise](/agents#update), which updates `yt-dlp`, or import a transcript.
+YouTube demands a proof-of-origin token for these captions. [Upgrade NoteWise](/reference/cli#update), which updates `yt-dlp`, or [import a transcript](/use/transcripts).
 
 ## unavailable
 
-The video or playlist is private, removed, age-restricted, members-only, region-locked or not yet live. Check the link in a browser. If your account has access, set `NOTEWISE_COOKIE_FILE`.
+The video or playlist is private, removed, age-restricted, members-only, region-locked or not yet live. Check the link in a browser. If your account has access, set [`NOTEWISE_COOKIE_FILE`](/reference/configuration#NOTEWISE_COOKIE_FILE).
 
 ## output_exists
 
-Different content is already saved for that part or document. Keep it, or ask for an overwrite, which keeps the old version as `.bak`. The same code appears when another item already uses the folder name: move or rename that folder. `finalize_note` also reports it when the document was edited since it was assembled: keep it, or see [Drafts and editing](/use/notes#editing).
+Different content is already saved for that part or document. Keep it, or ask for an overwrite, which keeps the old version as `.bak`. The same code appears when another item already uses the folder name: move or rename that folder. `finalize_note` also reports it when the document was edited since it was assembled: keep it, or see [Edited documents](/explain/drafts#edited-documents).
 
 ## path_unsafe
 
-A path in the output folder is a symbolic link or junction, or the folder path is too long. Set `NOTEWISE_OUTPUT_DIR` to a short, real directory.
+A path in the output folder is a symbolic link or junction, or the folder path is too long. Set [`NOTEWISE_OUTPUT_DIR`](/reference/configuration#NOTEWISE_OUTPUT_DIR) to a short, real directory.
 
 ## export_failed
 
@@ -84,7 +85,7 @@ An export file could not be written. Close it if it is open in another program a
 
 ## upstream
 
-YouTube could not be read for another reason, often a temporary fault or a change on the site. Retry once, then [upgrade](/agents#update), then import a transcript. `update` uses the same code when PyPI cannot be reached.
+YouTube could not be read for another reason, often a temporary fault or a change on the site. Retry once, then [upgrade](/reference/cli#update), then [import a transcript](/use/transcripts). `update` uses the same code when PyPI can't be reached.
 
 ## state
 

@@ -1,43 +1,49 @@
 import type { ReactNode } from "react";
 
+import { GITHUB_URL } from "@/lib/siteMeta";
 import { SITE_NAV } from "@/lib/siteNav";
 import { Brand } from "./Brand";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { ThemeToggle } from "./ThemeToggle";
 
-const RAIL_NAV = [...SITE_NAV, ["Contribute", "/docs/reference/contributing"]] as const;
-
 /** Left rail, header, main landmark and footer shared by every page outside the docs. */
 export function Page({ children, current }: { children: ReactNode; current?: string }) {
   return (
     <div className="shell">
       <aside className="rail" aria-label="Site">
-        <Brand />
-        <nav aria-label="Primary">
-          <ol>
-            {RAIL_NAV.map(([name, href], index) => (
+        <div className="rail-head">
+          <Brand />
+        </div>
+        <nav aria-label="Primary" className="rail-scroll">
+          <ul className="doc-nav">
+            {SITE_NAV.map(([name, href]) => (
               <li key={name}>
                 <a href={href} aria-current={name === current ? "page" : undefined}>
-                  <span aria-hidden="true">[{index + 1}] </span>
                   {name}
                 </a>
               </li>
             ))}
-          </ol>
+            <li>
+              <a href={GITHUB_URL}>
+                GitHub
+                <span aria-hidden="true"> ↗</span>
+              </a>
+            </li>
+          </ul>
         </nav>
         <div className="rail-end">
           <ThemeToggle />
-          <p>Apache-2.0</p>
         </div>
       </aside>
       <div className="column">
         <SiteHeader
           current={current}
+          search
           start={
             <p className="announce">
               <a href="/docs/migrate">
-                NoteWise 2.0: your coding agent writes the notes. What changed from 1.x ›
+                Version 2: your coding agent writes the notes. Coming from 1.x?
               </a>
             </p>
           }

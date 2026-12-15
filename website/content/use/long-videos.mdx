@@ -1,0 +1,77 @@
+---
+title: "Write notes for a long video"
+description: "Plan, read and save the notes of a lecture that runs for hours, or of a video without chapters, a part at a time."
+---
+
+NoteWise splits a long video into parts of about 14,000 bytes, so your agent writes one section at a time and no section is lost to a client's output limit. This guide shows how to work with those parts, whether or not the video has chapters. [Parts and long videos](/explain/parts) explains how the cuts are chosen.
+
+## Ask for detailed notes
+
+You don't have to plan anything. Say how complete you want the notes, and the agent follows the `video-notes` skill: it lists the parts, writes a section for each, saves them and finalizes the document.
+
+```text
+Use NoteWise to make detailed study notes from <video URL>. Cover everything.
+```
+
+The video needs captions. Without them, [use your own transcript](/use/transcripts).
+
+## See the parts first
+
+Ask for the outline when you want to choose the order of the work, or to see how large the job is. The outline lists every part with its title, start time and size.
+
+<Tabs>
+  <Tab title="Ask your agent">
+    ```text
+    Show me the outline of <video URL> before you write anything.
+    ```
+  </Tab>
+  <Tab title="Command line">
+    ```bash
+    notewise outline VIDEO_ID --json
+    ```
+  </Tab>
+</Tabs>
+
+A page holds 50 parts. Pass `next_cursor` back as `cursor` for the next page. See [`get_outline`](/reference/mcp-tools#get_outline) and [`notewise outline`](/reference/cli#outline).
+
+## Notes for a video without chapters
+
+NoteWise cuts the transcript for you when a video has no chapters. Each part is titled with the video title and a number, for example `Lecture 4 (3)`, and the outline gives its start time. The cuts don't change after you save a section.
+
+<Tip>
+  Ask for the outline only when you want to choose the order. The cuts themselves need no planning.
+</Tip>
+
+## Read several parts in one call
+
+Short parts can be read together, which saves calls. Pass `count` to [`get_transcript`](/reference/mcp-tools#get_transcript), or `--count` to [`notewise transcript`](/reference/cli#transcript).
+
+```bash
+notewise transcript VIDEO_ID --part 4 --count 3 --json
+```
+
+NoteWise joins the following parts under `--- part N: title ---` lines while the result stays under 14,000 bytes, and `last_part` in the result says where to continue. Each read also returns `previous_ending` and `next_beginning`, the lines on either side of the page. The skill uses them to start a section where the last one stopped without repeating it.
+
+## Save many sections in one call
+
+Pass `sections` to [`save_note`](/reference/mcp-tools#save_note) to save up to 20 finished sections at once. If one fails validation, none is written. From the CLI, add `--sections` and put a marker line before each section in the file:
+
+```bash
+notewise save VIDEO_ID --sections --file sections.md
+```
+
+```markdown sections.md
+<!-- notewise:part 4 -->
+## Setup
+...
+
+<!-- notewise:part 5 -->
+## Training
+...
+```
+
+Nothing may come before the first marker. See [`notewise save`](/reference/cli#save).
+
+## Resume after a stop
+
+Ask the agent to continue. The steps are the same as for any video: see [Resume work that stopped](/use/notes#resume-work-that-stopped).

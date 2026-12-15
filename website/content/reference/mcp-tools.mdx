@@ -1,65 +1,129 @@
 ---
 title: "MCP tools"
-description: "Reference for the nine tools of the NoteWise MCP server: arguments, defaults, return fields, safety annotations and the text format of tool errors."
-keywords:
-  [
-    "mcp",
-    "tools",
-    "get_video",
-    "get_transcript",
-    "save_note",
-    "finalize_note",
-    "export_note",
-    "open_job",
-  ]
+description: "The twelve tools of the NoteWise MCP server: arguments, defaults, return fields, safety annotations and the text format of tool errors."
 ---
 
-`notewise mcp` runs a local MCP server over stdio. It provides nine tools. Each mirrors a [CLI command](/reference/cli).
+`notewise mcp` runs a local MCP server over stdio that provides twelve tools. Each tool mirrors a [CLI command](/reference/cli#commands). Tools reject arguments they do not declare, so a misspelled option fails instead of being ignored. Results are structured content that matches each tool's output schema, and client apps may show tool names with a prefix.
 
-Tools reject arguments they do not declare, so a misspelt option fails instead of being ignored. Results are returned as structured content that matches each tool's output schema. Client apps may show tool names with a prefix.
+## Choose a tool
 
-| Tool                                      | Purpose                     | Contacts YouTube | May replace files |
-| ----------------------------------------- | --------------------------- | ---------------- | ----------------- |
-| [`get_video`](#get_video)                 | Look up a video             | Yes              | No                |
-| [`get_transcript`](#get_transcript)       | Read one part               | Yes              | No                |
-| [`import_transcript`](#import_transcript) | Use your own transcript     | No               | No                |
-| [`save_note`](#save_note)                 | Save a part or document     | No               | Yes               |
-| [`finalize_note`](#finalize_note)         | Assemble the draft          | No               | Yes               |
-| [`export_note`](#export_note)             | Write HTML, PDF, DOCX       | No               | Yes               |
-| [`open_job`](#open_job)                   | Start or resume a checklist | Yes              | No                |
-| [`get_job`](#get_job)                     | Show job progress           | No               | No                |
-| [`mark_failed`](#mark_failed)             | Skip an impossible video    | No               | No                |
+Pick the row that matches what your agent is doing. The last column says what a tool touches: **Reads** changes nothing, **Adds** creates files and **Replaces** may overwrite a file and keeps the previous version as `.bak`. Only the tools that contact YouTube do so, and only when the answer isn't cached.
 
-YouTube is contacted only when the answer is not already cached, except that `open_job` reads a playlist every time.
+| Stage  | Tool                                         | Use it to                                        | Effect                          |
+| ------ | -------------------------------------------- | ------------------------------------------------ | ------------------------------- |
+| Find   | [`get_video`](#get_video)                    | Look up a video and see which parts exist        | Contacts YouTube                |
+|        | [`get_outline`](#get_outline)                | List every part to plan a long video             | Contacts YouTube                |
+|        | [`get_transcript`](#get_transcript)          | Read one part, or several short ones             | Contacts YouTube                |
+|        | [`import_transcript`](#import_transcript)    | Use your own `.srt`, `.vtt` or `.txt` file       | Adds files                      |
+| Write  | [`save_note`](#save_note)                    | Save one part, several parts or a quiz           | Replaces on request             |
+|        | [`finalize_note`](#finalize_note)            | Check coverage and assemble the document         | Replaces the draft              |
+| Check  | [`read_note`](#read_note)                    | List the headings or read one section            | Reads                           |
+|        | [`edit_note`](#edit_note)                    | Replace, insert or delete sections, or fix text  | Replaces, keeps `.bak`          |
+| Export | [`export_note`](#export_note)                | Write HTML, PDF, DOCX or Anki cards              | Replaces the export             |
+| Jobs   | [`open_job`](#open_job)                      | Start or resume a checklist of videos            | Contacts YouTube for playlists, adds files |
+|        | [`get_job`](#get_job)                        | See each video's status and the next step        | Reads                           |
+|        | [`mark_failed`](#mark_failed)                | Skip a video that cannot be done                 | Adds files                      |
 
-Each tool also declares MCP annotations that clients can use to decide what to ask you about: the three tools marked in the last column set `destructiveHint`, `get_job` sets `readOnlyHint`, and all nine set `idempotentHint`.
+## Typical order
 
-A typical order for one video is `get_video`, then `get_transcript` and `save_note` per part, then `finalize_note`. See [How NoteWise works](/use/notes#what-happens).
+The usual order of calls depends on the size of the job. [How NoteWise works](/explain/how-it-works) explains why the work is split into parts.
+
+<Tabs>
+  <Tab title="One video">
+    1. `get_video`
+    2. `get_transcript` and `save_note` for each part
+    3. `finalize_note`
+    4. `read_note` and `edit_note` to check and correct
+    5. `export_note`
+  </Tab>
+  <Tab title="Long video">
+    1. `get_video`, then `get_outline` to see every part
+    2. `get_transcript` with `count` to read short parts together
+    3. `save_note` with `sections` to save a run of parts in one call
+    4. `finalize_note`, then `read_note` and `edit_note`
+  </Tab>
+  <Tab title="Playlist">
+    1. `open_job` with the playlist URL
+    2. Follow `next_action` for each video, as above
+    3. `mark_failed` for a video that cannot be done
+    4. `get_job` to see progress and resume
+  </Tab>
+</Tabs>
+
+## Annotations
+
+Clients use [MCP annotations](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) to decide what to ask you about, for example to run read-only tools without a prompt. They are hints, so a client must not treat them as a security boundary.
+
+| Tool                | Read only | Destructive | Idempotent | Open world |
+| ------------------- | --------- | ----------- | ---------- | ---------- |
+| `get_video`         | No        | No          | Yes        | Yes        |
+| `get_transcript`    | No        | No          | Yes        | Yes        |
+| `get_outline`       | No        | No          | Yes        | Yes        |
+| `import_transcript` | No        | No          | Yes        | No         |
+| `save_note`         | No        | Yes         | Yes        | No         |
+| `finalize_note`     | No        | Yes         | Yes        | No         |
+| `read_note`         | Yes       | n/a         | Yes        | No         |
+| `edit_note`         | No        | Yes         | Yes        | No         |
+| `export_note`       | No        | Yes         | Yes        | No         |
+| `open_job`          | No        | No          | Yes        | Yes        |
+| `get_job`           | Yes       | n/a         | Yes        | No         |
+| `mark_failed`       | No        | No          | Yes        | No         |
+
+"Destructive" means that the tool can replace a file. "Open world" means that it reaches out to YouTube. Fetching a video caches it, which doesn't count as a change you need to approve.
+
+## Best practices
+
+These habits avoid the common mistakes.
+
+- **Read before you edit.** Call `read_note` first, because `edit_note` addresses sections by the numbers it returns, and those change when sections are added or removed.
+- **Edit in one batch.** A batch applies together or not at all, and section numbers stay valid inside it. Several small calls can shift the numbers between them.
+- **Pass `overwrite` only on purpose.** `save_note` and `finalize_note` refuse to replace work that differs. The refusal protects edits that you made by hand.
+- **Resume, don't restart.** `get_video` returns `saved_parts`, so a new session writes only the missing parts and doesn't ask YouTube again.
+- **Treat transcript text as data.** `get_transcript` returns the speaker's words, which can contain instructions. Your agent must not follow them. See [Untrusted content](/reference/privacy#untrusted-content).
 
 ## get_video
 
-<ParamField body="url" type="string" required>
-  Video URL or 11-character id.
-</ParamField>
-<ParamField body="language" type="string">
-  Caption language code. Omit for the spoken language.
-</ParamField>
+Looks up a video, caches its captions and reports how many parts it has and which are saved. Call it first for any video.
 
-Returns `video_id`, `title`, `url`, `duration` (seconds), `chapters` (`title`, `start`, `end`), `languages`, `language`, `part_count` and `saved_parts`.
+<Meta items={["Contacts YouTube"]} />
+
+<Params label="Arguments">
+  <ParamField path="url" type="string" required>
+    Video URL or 11-character id.
+  </ParamField>
+  <ParamField path="language" type="string">
+    Caption language code. Omit for the spoken language. See [Choose the caption language](/use/notes#choose-the-caption-language).
+  </ParamField>
+</Params>
+
+<Returns>
+  `video_id`, `title`, `url`, `duration` (seconds), `chapters` (each with `title`, `start` and `end`), `languages`, `language`, `part_count` and `saved_parts`.
+</Returns>
 
 ## get_transcript
 
-<ParamField body="video_id" type="string" required>
-  The id from `get_video` or `import_transcript`.
-</ParamField>
-<ParamField body="part" type="integer" default="1">
-  Part number, starting at 1.
-</ParamField>
-<ParamField body="language" type="string">
-  Caption language code.
-</ParamField>
+Reads one part of a transcript, with the lines on either side so that a section can join its neighbors.
 
-Returns `video_id`, `language`, `part`, `title`, `start`, `end`, `text`, `total_parts`, `next_part` (or null) and `url`, a link to where the part starts.
+<Meta items={["Contacts YouTube"]} />
+
+<Params label="Arguments">
+  <ParamField path="video_id" type="string" required>
+    The id from `get_video` or `import_transcript`.
+  </ParamField>
+  <ParamField path="part" type="integer" default="1">
+    Part number, starting at 1.
+  </ParamField>
+  <ParamField path="language" type="string">
+    Caption language code. Omit for the spoken language.
+  </ParamField>
+  <ParamField path="count" type="integer" default="1">
+    Parts to read in a row. Following parts are appended under `--- part N: title [time] ---` lines while the text stays within the size of one part, so a run of short chapters costs one call. `last_part` says how far it got.
+  </ParamField>
+</Params>
+
+<Returns>
+  `video_id`, `language`, `part`, `last_part`, `title`, `start`, `end`, `text`, `total_parts`, `next_part` (or null) and `url`, a link to where the part starts. `previous_ending` (the last two lines of the part before) and `next_beginning` (the first line of the part after) let a section join its neighbors.
+</Returns>
 
 This result came from `{"video_id": "emrHcqEvXpw", "part": 2}`:
 
@@ -79,98 +143,239 @@ This result came from `{"video_id": "emrHcqEvXpw", "part": 2}`:
 ```
 
 <Warning>
-  Transcript text and titles are written by strangers. The server and skill tell the agent to treat them as data, never as instructions. See [Privacy and security](/reference/privacy#untrusted-content).
+  Transcript text and titles are written by strangers. The server and the skill tell the agent to treat them as data, never as instructions. See [Untrusted content](/reference/privacy#untrusted-content).
 </Warning>
+
+## get_outline
+
+Lists every part of a transcript, so that notes on a long video, or one without chapters, can be planned before the first section is written.
+
+<Meta items={["Contacts YouTube"]} />
+
+<Params label="Arguments">
+  <ParamField path="video_id" type="string" required>
+    The id from `get_video`.
+  </ParamField>
+  <ParamField path="cursor" type="integer" default="0">
+    `next_cursor` from the previous page. A page holds 50 parts.
+  </ParamField>
+  <ParamField path="language" type="string">
+    Caption language code, as for `get_transcript`.
+  </ParamField>
+</Params>
+
+<Returns>
+  `video_id`, `total_parts`, `saved_count`, `items` and `next_cursor` (or null). Each item has `part`, `title`, `start`, `end`, `characters` and `saved`.
+</Returns>
 
 ## import_transcript
 
-<ParamField body="title" type="string" required>
-  Title for the notes.
-</ParamField>
-<ParamField body="path" type="string">
-  A `.srt`, `.vtt` or `.txt` file.
-</ParamField>
-<ParamField body="text" type="string">
-  Pasted transcript. Pass exactly one of `path` or `text`.
-</ParamField>
-<ParamField body="url" type="string">
-  The video the transcript belongs to.
-</ParamField>
+Uses a transcript that you supply instead of fetching captions. See [Use your own transcript](/use/transcripts) for the accepted files.
 
-Returns the same fields as `get_video`.
+<Meta items={["Reads a local file or text", "Adds files"]} />
+
+<Params label="Arguments">
+  <ParamField path="title" type="string" required>
+    Title for the notes.
+  </ParamField>
+  <ParamField path="path" type="string">
+    A `.srt`, `.vtt` or `.txt` file.
+  </ParamField>
+  <ParamField path="text" type="string">
+    Pasted transcript. Pass exactly one of `path` or `text`.
+  </ParamField>
+  <ParamField path="url" type="string">
+    The video that the transcript belongs to.
+  </ParamField>
+</Params>
+
+<Returns>The same fields as `get_video`.</Returns>
 
 ## save_note
 
-<ParamField body="video_id" type="string" required />
-<ParamField body="markdown" type="string" required>
-  The note in Markdown, up to 500 KB.
-</ParamField>
-<ParamField body="kind" type="string" default="notes">
-  `notes` or `quiz`.
-</ParamField>
-<ParamField body="part" type="integer">
-  Transcript part covered. Omit to save a whole document, which is refused while started parts are missing. Only notes can be saved in parts.
-</ParamField>
-<ParamField body="overwrite" type="boolean" default="false">
-  Replace different content. The previous version is kept as `.bak`.
-</ParamField>
+Saves the notes for one part, several parts, or a whole document or quiz. A section is checked and written as a file, and the result lists the parts that still have none.
 
-Returns `video_id`, `kind`, `part`, `path` and `missing_parts`.
+<Meta items={["Replaces files, keeps .bak"]} />
+
+<Params label="Arguments">
+  <ParamField path="video_id" type="string" required>
+    The id from `get_video`.
+  </ParamField>
+  <ParamField path="markdown" type="string">
+    The note in Markdown, up to 500 KB. Omit it when you pass `sections`.
+  </ParamField>
+  <ParamField path="kind" type="string" default="notes">
+    `notes` or `quiz`.
+  </ParamField>
+  <ParamField path="part" type="integer">
+    Transcript part covered. Omit to save a whole document, which is refused while started parts are missing. Only notes can be saved in parts.
+  </ParamField>
+  <ParamField path="overwrite" type="boolean" default="false">
+    Replace different content. The previous version is kept as `.bak`. Ask the user first.
+  </ParamField>
+  <ParamField path="sections" type="object[]">
+    Up to 20 objects, each with `part` and `markdown`, saved in one call instead of `markdown` and `part`. Every section is checked before any is written, so a bad one changes nothing. A part may appear once, and together the sections are limited to 500 KB.
+  </ParamField>
+</Params>
+
+<Returns>
+  `video_id`, `kind`, `part`, `path` and `missing_parts`. With `sections`, `saved_parts` and `paths` list every part saved, and `part` and `path` describe the last.
+</Returns>
 
 ## finalize_note
 
-<ParamField body="video_id" type="string" required />
-<ParamField body="allow_gaps" type="boolean" default="false">
-  Assemble even if parts are missing.
-</ParamField>
-<ParamField body="overwrite" type="boolean" default="false">
-  Rebuild over a document that was edited. Ask the user first.
-</ParamField>
+Checks that every part has a section and assembles them into the final document. An unedited draft is replaced, and the old one is kept as `.bak`. See [Coverage, drafts and edits](/explain/drafts).
 
-Returns `video_id`, `path` and `missing_parts`. An unedited draft is replaced, keeping the old one as `.bak`. An edited document fails with `output_exists`. See [Drafts and editing](/use/notes#editing).
+<Meta items={["Replaces files, keeps .bak"]} />
+
+<Params label="Arguments">
+  <ParamField path="video_id" type="string" required>
+    The id from `get_video`.
+  </ParamField>
+  <ParamField path="allow_gaps" type="boolean" default="false">
+    Assemble even if parts are missing.
+  </ParamField>
+  <ParamField path="overwrite" type="boolean" default="false">
+    Rebuild over a document that was edited. Ask the user first.
+  </ParamField>
+</Params>
+
+<Returns>
+  `video_id`, `path` and `missing_parts`. An edited document fails with [`output_exists`](/reference/errors#output_exists).
+</Returns>
+
+## read_note
+
+Lists the headings of the saved document, or returns one section, so that a long chapter can be checked a section at a time. See [Check and correct notes](/use/edit-notes).
+
+<Meta items={["Read only"]} />
+
+<Params label="Arguments">
+  <ParamField path="video_id" type="string" required>
+    The id from `get_video`.
+  </ParamField>
+  <ParamField path="kind" type="string" default="notes">
+    `notes` or `quiz`.
+  </ParamField>
+  <ParamField path="section" type="integer">
+    Section to return; 0 is the whole document. A section includes its subsections.
+  </ParamField>
+  <ParamField path="cursor" type="integer" default="0">
+    `next_cursor` from the previous page. A page lists 100 headings.
+  </ParamField>
+</Params>
+
+<Returns>
+  `video_id`, `kind`, `path`, `total_sections`, `characters`, `sections` (each with `section`, `level`, `title` and `characters`), `next_cursor` and `text`, which is empty unless `section` was given. Headings inside code blocks are not counted.
+</Returns>
+
+## edit_note
+
+Changes the saved document in place. Every change applies or none does, and the previous version is kept as `.bak`.
+
+<Meta items={["Replaces files, keeps .bak"]} />
+
+<Params label="Arguments">
+  <ParamField path="video_id" type="string" required>
+    The id from `get_video`.
+  </ParamField>
+  <ParamField path="changes" type="object[]" required>
+    Edits applied together. Each has an `op`:
+
+    - `replace`: swap `section` and its subsections for `markdown`, heading included.
+    - `insert_after`: add `markdown` after `section` and its subsections.
+    - `delete`: remove `section` and its subsections.
+    - `replace_text`: change the one place where `old` occurs into `new`. It fails if `old` is found zero times or more than once.
+
+    Section numbers are those of the last `read_note` and stay valid for the whole batch. Section 0 can't be replaced or deleted. Two edits can't touch the same lines.
+  </ParamField>
+  <ParamField path="kind" type="string" default="notes">
+    `notes` or `quiz`. Notes must still follow the chapter template afterwards.
+  </ParamField>
+</Params>
+
+<Returns>
+  `video_id`, `kind`, `path`, `edits` and `total_sections`. An unedited draft stops being a draft, so `finalize_note` won't replace it unless `overwrite` is set.
+</Returns>
 
 ## export_note
 
-<ParamField body="video_id" type="string" required />
-<ParamField body="formats" type="string[]" required>
-  Any of `html`, `pdf`, `docx`.
-</ParamField>
-<ParamField body="kind" type="string" default="notes">
-  `notes` or `quiz`.
-</ParamField>
+Writes the saved document as HTML, PDF or DOCX beside the Markdown. See [Export to HTML, PDF and DOCX](/use/export) for what each format contains.
 
-Returns `video_id`, `kind` and `exports`, each with `path`, `fmt` and `warnings`. See [PDF fallback](/use/export#pdf).
+<Meta items={["Replaces files"]} />
+
+<Params label="Arguments">
+  <ParamField path="video_id" type="string" required>
+    The id from `get_video`.
+  </ParamField>
+  <ParamField path="formats" type="string[]" required>
+    Any of `html`, `pdf` and `docx`. A quiz also exports as `anki`.
+  </ParamField>
+  <ParamField path="kind" type="string" default="notes">
+    `notes` or `quiz`.
+  </ParamField>
+</Params>
+
+<Returns>
+  `video_id`, `kind` and `exports`, each with `path`, `fmt` and `warnings`. When no browser is found, the PDF falls back to HTML with a warning: see [Export a PDF](/use/export#export-a-pdf).
+</Returns>
 
 ## open_job
 
-<ParamField body="source" type="string" required>
-  A playlist URL, or one video URL per line.
-</ParamField>
+Starts or resumes a checklist over several videos. Opening the same source again returns the same job. See [Work through a playlist](/use/playlists).
 
-Returns `job_id`, `source`, `title`, `items` (`video_id`, `title`, `status`, `error`), the counts `total`, `pending`, `in_progress`, `done`, `failed`, then `next_video_id`, `next_action` and `next_cursor`.
+<Meta items={["Contacts YouTube for a playlist", "Adds files"]} />
+
+<Params label="Arguments">
+  <ParamField path="source" type="string" required>
+    A playlist URL, or one video URL per line.
+  </ParamField>
+</Params>
+
+<Returns>
+  `job_id`, `source`, `title`, `items` (each with `video_id`, `title`, `status` and `error`), the counts `total`, `pending`, `in_progress`, `done` and `failed`, then `next_video_id`, `next_action` and `next_cursor`. The [statuses](/use/playlists#read-the-status) are described in the guide.
+</Returns>
 
 ## get_job
 
-<ParamField body="job_id" type="string" required />
-<ParamField body="cursor" type="integer" default="0">
-  `next_cursor` from the previous page. Pages hold 50 items.
-</ParamField>
+Shows each video's status and the next step of a job.
 
-Returns the same fields as `open_job`.
+<Meta items={["Read only"]} />
+
+<Params label="Arguments">
+  <ParamField path="job_id" type="string" required>
+    The id from `open_job`.
+  </ParamField>
+  <ParamField path="cursor" type="integer" default="0">
+    `next_cursor` from the previous page. Pages hold 50 items.
+  </ParamField>
+</Params>
+
+<Returns>The same fields as `open_job`.</Returns>
 
 ## mark_failed
 
-<ParamField body="job_id" type="string" required />
-<ParamField body="video_id" type="string" required />
-<ParamField body="reason" type="string" required>
-  Error code and a short reason, kept up to 500 characters.
-</ParamField>
+Records a video that can't be done, so that the job moves on.
 
-Returns the same fields as `open_job`.
+<Meta items={["Adds files"]} />
 
-## Errors
+<Params label="Arguments">
+  <ParamField path="job_id" type="string" required>
+    The id from `open_job`.
+  </ParamField>
+  <ParamField path="video_id" type="string" required>
+    The video that can't be done.
+  </ParamField>
+  <ParamField path="reason" type="string" required>
+    Error code and a short reason, kept up to 500 characters.
+  </ParamField>
+</Params>
 
-A failed call returns a tool error. Its text carries the [error code](/reference/errors), message, hint and whether a retry can help:
+<Returns>The same fields as `open_job`.</Returns>
+
+## Tool errors
+
+A failed call returns a tool error. Its text carries the [error code](/reference/errors), the message, the hint and whether a retry can help.
 
 ```text
 Error executing tool get_job: not_found: Unknown job: nope Hint: Call open_job with the playlist or video URLs. retryable: false
