@@ -12,7 +12,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-08T07:25:41.7542918Z"
+exclude-newer = "2026-12-07T14:23:36.7136139Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -1312,7 +1312,7 @@ wheels = [
 
 [[package]]
 name = "notewise"
-version = "2.1.0"
+version = "2.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
@@ -2218,8 +2218,8 @@ name = "uvicorn"
 version = "0.56.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "click", marker = "python_full_version < '3.12' or python_full_version >= '3.14' or sys_platform != 'emscripten'" },
-    { name = "h11", marker = "python_full_version < '3.12' or python_full_version >= '3.14' or sys_platform != 'emscripten'" },
+    { name = "click" },
+    { name = "h11" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/b5/ed/e5edf642fd8ce51f4695d71ce6ac8a3396bf04ddc0c58fa1e88979096117/uvicorn-0.56.0.tar.gz", hash = "sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440", size = 116944, upload-time = "2026-12-07T13:56:52.882Z" }
 wheels = [
