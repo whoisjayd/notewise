@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/whoisjayd/notewise/compare/v2.1.0...v2.1.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **seo:** update twitter metadata with new username ([d647fb9](https://github.com/whoisjayd/notewise/commit/d647fb9e33652ecba470441ff049acaf23fabd59))
+
 ## [2.1.0](https://github.com/whoisjayd/notewise/compare/v2.0.0...v2.1.0) (2026-12-15)
 
 

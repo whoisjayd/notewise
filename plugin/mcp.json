@@ -6,7 +6,7 @@
       "command": "uvx",
       "args": [
         "--from",
-        "notewise==2.1.0",
+        "notewise==2.1.1",
         "notewise",
         "mcp"
       ]
