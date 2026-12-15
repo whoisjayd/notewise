@@ -6,21 +6,22 @@ from dataclasses import dataclass
 
 from notewise.domain.errors import AppError, ErrorCode
 from notewise.domain.interfaces import NoteStore, Repository
+from notewise.domain.markdown_sections import HEADING, fenced_lines, find_headings
 from notewise.domain.models import NoteKind, Part, VideoInfo
 from notewise.domain.note_structure import structure_problems
 from notewise.domain.transcript_chunking import format_timestamp
 from notewise.services.video_service import (
     current_parts,
+    require_part,
     require_video,
     timestamp_url,
 )
 
 
 MAX_MARKDOWN_BYTES = 500 * 1024
+MAX_SECTIONS_PER_SAVE = 20
 # The title is H1 and part headings are H2, so section headings start here.
 _TOP_SECTION_LEVEL = 3
-_HEADING = re.compile(r" {0,3}(#{1,6})(?=\s|$)")
-_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 # Marks an assembled document that no one has edited, so it may be rebuilt.
 DRAFT_MARKER = "<!-- notewise:draft -->"
 _SECTION_LEVEL = 2
@@ -38,6 +39,10 @@ class SavedNote:
     part: int | None
     path: str
     missing_parts: tuple[int, ...] = ()
+    # Set when sections are saved: every part saved, and where. ``part`` and
+    # ``path`` then describe the last one.
+    saved_parts: tuple[int, ...] = ()
+    paths: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)  # no slots: the MCP SDK needs the defaults
@@ -47,6 +52,14 @@ class FinalizedNote:
     video_id: str
     path: str
     missing_parts: tuple[int, ...]
+
+
+@dataclass(frozen=True)  # no slots: the MCP SDK needs the defaults
+class Section:
+    """The notes for one transcript part."""
+
+    part: int
+    markdown: str
 
 
 class NoteService:
@@ -66,13 +79,13 @@ class NoteService:
     ) -> SavedNote:
         """Save one section when ``part`` is given, else a whole document."""
         video = require_video(self._repository, video_id)
-        _check_markdown(markdown)
+        check_markdown(markdown)
         if part is None:
             if kind is NoteKind.NOTES:
                 self._require_coverage(video)
                 if self._notes.read_parts(video):
                     markdown = markdown.replace(DRAFT_MARKER, "").rstrip() + "\n"
-                    _require_structure(markdown)
+                    require_structure(markdown)
             path = self._notes.save_document(video, kind, markdown, overwrite=overwrite)
             return SavedNote(video_id, kind, None, str(path))
         if kind is not NoteKind.NOTES:
@@ -82,17 +95,65 @@ class NoteService:
                 hint="Omit part and pass the whole document.",
             )
         parts = current_parts(self._repository, video)
-        if not 1 <= part <= len(parts):
-            raise AppError(
-                ErrorCode.INVALID_INPUT,
-                f"There is no part {part}.",
-                hint=f"Pass a part from 1 to {len(parts)}.",
-            )
+        require_part(part, len(parts))
         path = self._notes.save_part(
             video, parts[part - 1], markdown, overwrite=overwrite
         )
         missing = _missing(parts, self._notes.read_parts(video))
         return SavedNote(video_id, kind, part, str(path), missing)
+
+    def save_sections(
+        self, video_id: str, sections: Sequence[Section], overwrite: bool = False
+    ) -> SavedNote:
+        """Save several parts in one call.
+
+        Every section is checked before any is written, so a bad one leaves the
+        notes as they were. Each part is stored exactly as ``save_note`` stores it.
+        """
+        video = require_video(self._repository, video_id)
+        if not sections:
+            raise AppError(
+                ErrorCode.INVALID_INPUT,
+                "No sections were given.",
+                hint="Pass at least one section with its part number.",
+            )
+        if len(sections) > MAX_SECTIONS_PER_SAVE:
+            raise AppError(
+                ErrorCode.INVALID_INPUT,
+                f"More than {MAX_SECTIONS_PER_SAVE} sections in one call.",
+                hint="Save them in smaller groups.",
+            )
+        numbers = [section.part for section in sections]
+        if len(set(numbers)) != len(numbers):
+            raise AppError(
+                ErrorCode.INVALID_INPUT,
+                "A part appears more than once.",
+                hint="Pass each part number once.",
+            )
+        total = len(current_parts(self._repository, video))
+        for section in sections:
+            require_part(section.part, total)
+            check_markdown(section.markdown)
+        if sum(len(s.markdown.encode()) for s in sections) > MAX_MARKDOWN_BYTES:
+            raise AppError(
+                ErrorCode.INVALID_INPUT,
+                f"The sections are larger than {MAX_MARKDOWN_BYTES // 1024} KB together.",
+                hint="Save them in smaller groups.",
+            )
+        saved = [
+            self.save_note(video_id, s.markdown, NoteKind.NOTES, s.part, overwrite)
+            for s in sections
+        ]
+        last = saved[-1]
+        return SavedNote(
+            video_id,
+            NoteKind.NOTES,
+            last.part,
+            last.path,
+            last.missing_parts,
+            saved_parts=tuple(numbers),
+            paths=tuple(note.path for note in saved),
+        )
 
     def _require_coverage(self, video: VideoInfo) -> None:
         """Refuse a whole document that would skip parts still being drafted."""
@@ -101,10 +162,9 @@ class NoteService:
             return
         missing = _missing(current_parts(self._repository, video), sections)
         if missing:
-            raise AppError(
-                ErrorCode.INVALID_INPUT,
-                f"Parts without a section: {', '.join(map(str, missing))}.",
-                hint="Save them, then call finalize_note before saving the document.",
+            raise _missing_parts(
+                missing,
+                "Save them, then call finalize_note before saving the document.",
             )
 
     def finalize_note(
@@ -123,21 +183,20 @@ class NoteService:
             raise AppError(
                 ErrorCode.NOT_FOUND,
                 "No sections are saved for this video.",
-                hint="Call save_note with a part number first.",
+                hint="Save a part first with save_note (notewise save).",
             )
         if missing and not allow_gaps:
-            numbers = ", ".join(map(str, missing))
-            raise AppError(
-                ErrorCode.INVALID_INPUT,
-                f"Parts without a section: {numbers}.",
-                hint="Save them with save_note, or pass allow_gaps=true.",
+            raise _missing_parts(
+                missing,
+                "Save them with save_note (notewise save), or allow gaps "
+                "(allow_gaps in MCP, --allow-gaps in the CLI).",
             )
         document = _assemble(video, parts, sections)
         existing = self._notes.read_document(video, NoteKind.NOTES)
         edited = existing not in (None, document) and DRAFT_MARKER not in str(existing)
         if edited and not overwrite:
             # It may have been edited in place, which no save has checked.
-            _require_structure(str(existing))
+            require_structure(str(existing))
             raise AppError(
                 ErrorCode.OUTPUT_EXISTS,
                 "The final document was edited and would be replaced.",
@@ -149,7 +208,7 @@ class NoteService:
         return FinalizedNote(video_id, str(path), missing)
 
 
-def _require_structure(markdown: str) -> None:
+def require_structure(markdown: str) -> None:
     """Refuse an edited chapter that does not follow the template."""
     if problems := structure_problems(markdown):
         raise AppError(
@@ -159,7 +218,8 @@ def _require_structure(markdown: str) -> None:
         )
 
 
-def _check_markdown(markdown: str) -> None:
+def check_markdown(markdown: str) -> None:
+    """Refuse text that is empty, too large or not valid Unicode."""
     if not markdown.strip():
         raise AppError(
             ErrorCode.INVALID_INPUT, "The note is empty.", hint="Pass Markdown text."
@@ -179,6 +239,13 @@ def _check_markdown(markdown: str) -> None:
             f"The note is larger than {MAX_MARKDOWN_BYTES // 1024} KB.",
             hint="Shorten it, or save it part by part.",
         )
+
+
+def _missing_parts(missing: tuple[int, ...], hint: str) -> AppError:
+    numbers = ", ".join(map(str, missing))
+    return AppError(
+        ErrorCode.INVALID_INPUT, f"Parts without a section: {numbers}.", hint=hint
+    )
 
 
 def _missing(parts: Sequence[Part], sections: Mapping[int, str]) -> tuple[int, ...]:
@@ -202,7 +269,7 @@ def _assemble(
             continue
         section = _merge_footnotes(section, notes).strip("\n")
         lines = section.splitlines()
-        headings = dict(_headings(lines))
+        headings = dict(find_headings(lines))
         if 0 in headings:
             top = min(headings.values())
             blocks.append(_shift_headings(lines, headings, _SECTION_LEVEL - top))
@@ -228,15 +295,12 @@ def _merge_footnotes(section: str, notes: dict[str, str]) -> str:
     body: list[str] = []
     definitions: dict[str, list[str]] = {}
     current = ""
-    fence = ""
     code: set[int] = set()
-    for line in section.splitlines():
-        marker = _FENCE.match(line)
-        if fence:
-            if marker and marker[1].startswith(fence) and not marker[2].strip():
-                fence = ""
-        elif marker:
-            fence, current = marker[1], ""
+    lines = section.splitlines()
+    for line, fenced in zip(lines, fenced_lines(lines), strict=True):
+        if fenced:
+            current = ""
+            code.add(len(body))
         elif found := _FOOTNOTE.match(line):
             current = found[1]
             definitions[current] = [found[2]]
@@ -246,9 +310,6 @@ def _merge_footnotes(section: str, notes: dict[str, str]) -> str:
             continue
         else:
             current = ""
-            body.append(line)
-            continue
-        code.add(len(body))
         body.append(line)
     labels = {}
     for old, lines in definitions.items():
@@ -269,29 +330,13 @@ def _shift_headings(lines: list[str], headings: Mapping[int, int], shift: int) -
     for number, level in headings.items():
         if shift > 0:
             marks = "#" * min(level + shift, 6)
-            lines[number] = _HEADING.sub(marks, lines[number], count=1)
+            lines[number] = HEADING.sub(marks, lines[number], count=1)
     return "\n".join(lines)
 
 
 def _demote_headings(markdown: str) -> str:
     """Push headings below the part heading, leaving fenced code alone."""
     lines = markdown.splitlines()
-    headings = dict(_headings(lines))
+    headings = dict(find_headings(lines))
     shift = _TOP_SECTION_LEVEL - min(headings.values(), default=_TOP_SECTION_LEVEL)
     return _shift_headings(lines, headings, shift)
-
-
-def _headings(lines: Sequence[str]) -> list[tuple[int, int]]:
-    """Return (line number, level) for each heading outside fenced code."""
-    found: list[tuple[int, int]] = []
-    fence = ""
-    for number, line in enumerate(lines):
-        marker = _FENCE.match(line)
-        if fence:
-            if marker and marker[1].startswith(fence) and not marker[2].strip():
-                fence = ""
-        elif marker:
-            fence = marker[1]
-        elif heading := _HEADING.match(line):
-            found.append((number, len(heading[1])))
-    return found

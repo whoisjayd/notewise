@@ -18,7 +18,7 @@ The notes are the best and most detailed account of the material you can write, 
 
 ## Choose the interface
 
-Use the NoteWise MCP tools when they are available: `get_video`, `get_transcript`, `import_transcript`, `save_note`, `finalize_note`, `export_note`, `open_job`, `get_job`, `mark_failed`. Your client may prefix these names (for example `mcp__plugin_notewise_notewise__get_video`).
+Use the NoteWise MCP tools when they are available: `get_video`, `get_outline`, `get_transcript`, `import_transcript`, `save_note`, `finalize_note`, `read_note`, `edit_note`, `export_note`, `open_job`, `get_job`, `mark_failed`. Your client may prefix these names (for example `mcp__plugin_notewise_notewise__get_video`).
 
 If the tools are absent, read [references/cli.md](references/cli.md) and run the same operations with the `notewise` command.
 
@@ -50,12 +50,22 @@ For a quick question about a video, read the parts you need with `get_transcript
 
 For each part that is not already saved, in order:
 
-1. `get_transcript(video_id, part)`.
+1. `get_transcript(video_id, part)` (see "Long videos" for reading several short parts at once).
 2. Draft the section for that part, under your own heading, filling what the material left out.
 3. Check its claims and code with your research tools and footnote sources and corrections.
 4. `save_note(video_id, markdown, kind="notes", part=part)` at once, before fetching the next part. Saved parts survive an interrupted session; text held only in your context does not.
 
 Do this even for a video with one part. Do not paste the notes into the chat as well. For more than one part, first skim all parts and outline the chapter, so sections follow ideas and not parts.
+
+### Long videos, and videos without chapters
+
+Without chapters, NoteWise cuts the transcript into parts of nearly equal size, at the nearest pause or end of a sentence, and their titles say nothing. A long video has many parts. For either:
+
+1. Call `get_outline(video_id)` first. It lists every part with its time range and whether it is saved; pass `next_cursor` as `cursor` for more. Use the times to plan the chapter by ideas, not by part, and keep the plan in mind while you write.
+2. Read one part at a time and save it before reading the next. Where parts are tiny (short chapters), read a run with `get_transcript(video_id, part, count=5)`: it joins them under `--- part N` lines, stops before the size limit and returns `last_part`. Write one section per part and save them together with `save_note(video_id, sections=[{part, markdown}, ...])` (up to 20), then continue from `next_part`.
+3. Name each section for the idea it teaches, found from what is said; never "Part 7" or a time range. Parts do not respect idea boundaries: start a section with `###` to continue the idea the previous part ended in, and fold a part that only finishes a thought into its neighbour with a `<!-- covered in "..." -->` comment.
+4. A long video needs more room, not less detail. Do not shorten later sections to save effort: the last hour gets the same depth as the first.
+5. After `finalize_note`, edit the chapter into one whole as described below. For a very long chapter, edit it section by section in the file rather than resending it.
 
 Read and cover every part. Never write a part from its title, a chapter name, neighbouring parts or what you already know about the topic.
 
@@ -70,9 +80,11 @@ Use `allow_gaps=true` only when the user agrees to an incomplete document. Tell 
 The draft is the parts laid end to end. Read the file it names and make it one chapter: reorder so nothing is used before it is explained, merge sections that split one idea, remove repetition, unify footnote numbers and terms, and check the opening and the summary against the whole.
 
 - Make it follow the template in note-style.md exactly.
-- Save the result with `save_note(video_id, markdown, kind="notes", overwrite=true)` and no `part`. Leave out the `<!-- notewise:draft -->` line. The part drafts stay as they are.
-- Too long to resend in one call: if you can edit files, delete the `<!-- notewise:draft -->` line first, edit the file section by section, then call `finalize_note`: `output_exists` means the chapter passes the template check, `invalid_input` says what to fix. Otherwise keep the draft.
-- After this, `finalize_note` refuses to replace the document. Pass `overwrite=true` only when the user wants it rebuilt from the parts.
+- Work on the saved document with `read_note` and `edit_note`, never by resending the whole chapter. `read_note(video_id)` lists every heading with a section number and size; `read_note(video_id, section=N)` returns one section (0 is the whole document), so a long chapter can be checked a section at a time.
+- `edit_note(video_id, changes=[...])` applies a batch together and saves it with a backup: `{"op": "replace", "section": N, "markdown": ...}` swaps a section and its subsections, heading included; `insert_after` adds a section; `delete` removes one; `replace_text` with `old` and `new` fixes one exact passage. Section numbers are those of your last `read_note` and hold for the whole batch. Nothing is saved unless every change applies and the chapter still follows the template; `invalid_input` says what to fix.
+- Use it to verify too: read a section, check its claims against sources, correct what is wrong, and footnote the correction.
+- After the first edit `finalize_note` refuses to replace the document. Pass `overwrite=true` only when the user wants it rebuilt from the parts.
+- Without these tools, save the whole chapter with `save_note(video_id, markdown, kind="notes", overwrite=true)` and no `part`, leaving out the `<!-- notewise:draft -->` line.
 
 Then report the final file path, any gaps, any corrections to what the video says, and whether the notes were checked against sources, in a few sentences.
 
@@ -81,7 +93,7 @@ Then report the final file path, any gaps, any corrections to what the video say
 Do these only when the user asks.
 
 - Quiz: read [references/quiz.md](references/quiz.md), then `save_note(video_id, markdown, kind="quiz")` with no `part`.
-- Export: `export_note(video_id, formats=["pdf"])`, with any of `html`, `pdf`, `docx`. Pass `kind="quiz"` to export the quiz. Report the paths and repeat every warning: a PDF request can produce HTML when no supported browser is installed.
+- Export: `export_note(video_id, formats=["pdf"])`, with any of `html`, `pdf`, `docx`. Pass `kind="quiz"` to export the quiz; a quiz also exports as `anki`, a tab-separated file that Anki imports as cards. Report the paths and repeat every warning: a PDF request can produce HTML when no supported browser is installed.
 
 ## Resume
 

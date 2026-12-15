@@ -3,7 +3,9 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from notewise.cli.app import app
+from notewise.cli.app import _read_markdown, _split_sections, app
+from notewise.domain.errors import AppError
+from notewise.services.note_service import MAX_MARKDOWN_BYTES
 
 
 @pytest.fixture(autouse=True)
@@ -69,6 +71,65 @@ def test_unreadable_markdown(tmp_path):
     assert result.exit_code == 2
 
 
+def test_oversized_markdown_cut_mid_character_is_still_read(tmp_path):
+    path = tmp_path / "big.md"
+    path.write_bytes(b"a" * MAX_MARKDOWN_BYTES + "é".encode())
+
+    assert len(_read_markdown(str(path)).encode()) > MAX_MARKDOWN_BYTES - 1
+
+
 def test_plain_output_and_version():
     assert "job_id: job-" in invoke("job", "open", "aaaaaaaaaaa").stdout
     assert invoke("--version").stdout.startswith("version: ")
+
+
+def test_split_sections_cuts_at_markers():
+    text = "\n<!-- notewise:part 2 -->\nb\n\n<!-- notewise:part 1 -->\na\n"
+
+    assert [(s.part, s.markdown) for s in _split_sections(text)] == [
+        (2, "b"),
+        (1, "a"),
+    ]
+
+
+def test_split_sections_refuses_text_before_a_marker():
+    with pytest.raises(AppError):
+        _split_sections("loose\n<!-- notewise:part 1 -->\na")
+
+
+CHAPTER_BODY = (
+    "## Overview\n\n### After this\n\n- x\n\n### Before\n\n- y\n\n"
+    "## Idea\n\ntext\n\n### Check yourself\n\n1. Why?\n\n**Answers**\n\n1. So.\n\n"
+    "## Summary\n\nsum\n\n## Terms\n\n| a | b |\n|-|-|\n| 1 | 2 |\n"
+)
+
+
+def test_read_and_edit_a_finished_note(tmp_path):
+    source = tmp_path / "talk.txt"
+    source.write_text("hello world", encoding="utf-8")
+    body = tmp_path / "body.md"
+    body.write_text(CHAPTER_BODY, encoding="utf-8")
+    video_id = data("import", str(source), "--title", "Talk")["video_id"]
+    data("save", video_id, "--file", str(body), "--part", "1")
+    data("finalize", video_id)
+    edits = tmp_path / "edits.json"
+    edits.write_text(
+        json.dumps([{"op": "replace_text", "old": "sum", "new": "total"}]),
+        encoding="utf-8",
+    )
+
+    view = data("read", video_id, "--section", "1")
+    edited = data("edit", video_id, "--file", str(edits))
+
+    assert view["text"].startswith("## Overview")
+    assert edited["edits"] == 1
+
+
+@pytest.mark.parametrize("content", ["not json", '"text"', '[{"nope": 1}]'])
+def test_edit_rejects_a_bad_edits_file(tmp_path, content):
+    edits = tmp_path / "edits.json"
+    edits.write_text(content, encoding="utf-8")
+
+    result = invoke("edit", "x", "--file", str(edits), "--json")
+
+    assert result.exit_code == 2
