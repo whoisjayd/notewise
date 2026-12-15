@@ -249,3 +249,46 @@ def test_docx_shades_code_blocks_only():
     shaded = [p.text for p in document.paragraphs if p._p.xpath("./w:pPr/w:shd")]
 
     assert shaded == ["x = 1"]
+
+
+QUIZ = """# Quiz: T
+
+## Binary trees
+
+**Q1.** What is the *height*?	Tabs go.
+
+A) Always n
+B) log n <b>when</b> balanced
+C) 1
+D) 2
+
+**Answer: B)**
+**Explanation:** A balanced tree halves the options.
+"""
+
+
+def test_anki_export_writes_importable_cards(tmp_path):
+    result = _export(tmp_path, ExportFormat.ANKI, QUIZ)
+
+    assert result.path.name == "v1.2 intro.anki.txt"
+    lines = result.path.read_text(encoding="utf-8").splitlines()
+    assert lines[:5] == [
+        "#separator:tab",
+        "#html:true",
+        "#notetype:Basic",
+        "#deck:T",
+        "#tags column:3",
+    ]
+    front, back, tag = lines[5].split("\t")
+    assert front.startswith("What is the <em>height</em>? Tabs go.<br>A) Always n")
+    assert back.startswith("<b>B) log n &lt;b&gt;when")
+    assert back.endswith("A balanced tree halves the options.")
+    assert tag == "Binary_trees"
+    assert len(lines) == 6
+
+
+def test_anki_export_needs_a_quiz(tmp_path):
+    with pytest.raises(AppError) as error:
+        _export(tmp_path, ExportFormat.ANKI, "# Notes\n\n## Idea\n\nText.")
+
+    assert error.value.code is ErrorCode.INVALID_INPUT

@@ -26,6 +26,7 @@ class ExportFormat(StrEnum):
     HTML = "html"
     PDF = "pdf"
     DOCX = "docx"
+    ANKI = "anki"
 
 
 class ItemStatus(StrEnum):
