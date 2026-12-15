@@ -6,8 +6,9 @@ wording of a heading, so that notes can be written in any language.
 
 import re
 
+from notewise.domain.markdown_sections import fenced_lines
 
-_FENCE = re.compile(r" {0,3}(```|~~~)")
+
 _HEADING = re.compile(r"(#{1,6}) +(.*)")
 _NUMBERED = re.compile(r"\d+[.)] ")
 _ANSWERS_LABEL = re.compile(r"\*\*[^*]+\*\*:?")
@@ -55,15 +56,12 @@ def structure_problems(markdown: str) -> list[str]:
 
 def _outside_code(markdown: str) -> list[str]:
     """Return the non-blank lines that are not inside a code block."""
-    lines: list[str] = []
-    fence = ""
-    for line in markdown.splitlines():
-        match = _FENCE.match(line)
-        if match and fence in {"", match[1]}:
-            fence = "" if fence else match[1]
-        elif not fence and line.strip() and not line.startswith("<!--"):
-            lines.append(line.rstrip())
-    return lines
+    lines = markdown.splitlines()
+    return [
+        line.rstrip()
+        for line, fenced in zip(lines, fenced_lines(lines), strict=True)
+        if not fenced and line.strip() and not line.startswith("<!--")
+    ]
 
 
 def _split(lines: list[str], *, level: int) -> list[Section]:
