@@ -12,6 +12,10 @@ NoteWise stands on open-source software. Thank you to the people who build and m
 - [Pydantic](https://github.com/pydantic/pydantic): validation and schemas
 - [Requests](https://github.com/psf/requests): HTTP
 
+## Note style
+
+- [Humanizer](https://github.com/blader/humanizer): the writing patterns behind the skill's plain-prose rules (MIT)
+
 ## Exports
 
 - [markdown-it-py](https://github.com/executablebooks/markdown-it-py): Markdown rendering
@@ -19,6 +23,7 @@ NoteWise stands on open-source software. Thank you to the people who build and m
 - [python-docx](https://github.com/python-openxml/python-docx) and [html2docx](https://github.com/erezlife/html2docx): DOCX files
 - [latex2mathml](https://github.com/roniemartinez/latex2mathml): mathematics
 - [Pygments](https://pygments.org/): code highlighting
+- [Mermaid](https://github.com/mermaid-js/mermaid): diagrams, bundled and run only at export (MIT)
 
 ## Building and testing
 

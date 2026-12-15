@@ -1,3 +1,11 @@
 NoteWise
 Copyright 2026 whoisjayd
 https://github.com/whoisjayd/notewise
+
+The "Plain prose" section of plugin/skills/video-notes/references/note-style.md
+is adapted from Humanizer (https://github.com/blader/humanizer),
+Copyright its authors, MIT License.
+
+src/notewise/infrastructure/exporters/assets/mermaid.min.js is Mermaid 12.4.1
+(https://github.com/mermaid-js/mermaid), Copyright (c) Knut Sveidqvist and
+contributors, MIT License. Its license text is in assets/mermaid.LICENSE.
