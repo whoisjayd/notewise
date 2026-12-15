@@ -20,6 +20,7 @@ const EXACT: Record<string, string> = {
   "understand/website-docs": "reference/contributing",
   "understand/development": "reference/contributing#architecture",
   "use/process": "use/notes",
+  "explain/long-videos": "explain/parts",
   "use/playlists-batches": "use/playlists",
   "use/private-docker": "migrate",
   "reference/output-and-storage": "reference/files",

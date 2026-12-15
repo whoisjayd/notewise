@@ -5,9 +5,11 @@ allowlist, so neither layer is trusted on its own. The page carries a CSP that
 forbids scripts and every remote resource.
 """
 
+import base64
 import re
+import secrets
 from collections import Counter
-from collections.abc import MutableMapping, Sequence
+from collections.abc import Mapping, MutableMapping, Sequence
 from html import escape
 from typing import Any
 
@@ -75,13 +77,15 @@ _URL_SCHEMES = {"http", "https", "mailto"}
 _URL_PREFIXES = ("http:", "https:", "mailto:")
 # Ids this module or the footnote plugin generates; nothing else may link or anchor.
 _ANCHOR = re.compile(r"(?:fnref|fn|h)-?[0-9]+(?::[0-9]+)?")
+_VIEW_BOX = re.compile(r'viewBox="-?[\d.]+ -?[\d.]+ (\d+)(?:\.\d+)? (\d+)(?:\.\d+)?"')
 _COMMENTS = re.compile(r"(?:\s*<!--(?:(?!-->).)*-->)+\s*", re.DOTALL)
 # "Binary search (12:34)" reads as "Binary search" in the contents.
 _TIMESTAMP = re.compile(r"\s*\(\d{1,2}(?::\d{2}){1,2}\)\s*$")
 _MIN_CONTENTS = 3
 
 _CSP = (
-    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    "default-src 'none'; style-src 'unsafe-inline'; img-src data:; "
+    "base-uri 'none'; form-action 'none'"
 )
 _CSS = """
 :root { color-scheme: light dark; --fg: #1f2328; --bg: #fff; --muted: #59636e;
@@ -109,6 +113,9 @@ code { padding: .1em .3em; font-size: .88em; }
 pre { padding: .8em 1em; overflow-x: auto; direction: ltr; text-align: left;
   line-height: 1.4; }
 pre code { padding: 0; background: none; }
+.diagram { margin: 1.2em 0; padding: .75em; background: #fff; border-radius: 4px;
+  text-align: center; overflow-x: auto; }
+.diagram img { max-width: 100%; height: auto; }
 /* Outranks the background each syntax theme sets, which hides the block. */
 pre.highlight { background: var(--code); }
 table { border-collapse: collapse; display: block; overflow-x: auto; margin: 1.2em 0; }
@@ -145,14 +152,33 @@ _DARK_CSS = """
 """
 
 
-def render_body(markdown: str, *, rich: bool = True) -> str:
+def diagram_sources(markdown: str) -> list[str]:
+    """Return the ``mermaid`` code blocks of ``markdown``, each once, in order."""
+    tokens = _build_parser(rich=False).parse(_UNPRINTABLE.sub("", markdown), {})
+    found = (token.content for token in tokens if _is_diagram(token))
+    return list(dict.fromkeys(found))
+
+
+def render_body(
+    markdown: str,
+    *,
+    rich: bool = True,
+    diagrams: Mapping[str, str] | None = None,
+) -> str:
     """Return a sanitized HTML fragment, with contents when there are sections.
 
     With ``rich`` off, math stays as TeX source and code is not highlighted, which
-    suits formats that cannot show MathML or CSS classes.
+    suits formats that cannot show MathML or CSS classes. ``diagrams`` maps a
+    ``mermaid`` block's source to its drawn SVG; blocks without one stay code.
     """
     parser = _build_parser(rich=rich)
-    env: dict[str, Any] = {}
+    # A marker nothing in the document can predict stands in for each drawing,
+    # so the SVG is added only after sanitizing and never as markup.
+    env: dict[str, Any] = {
+        "diagrams": diagrams or {},
+        "marker": f"diagram-{secrets.token_hex(8)}-",
+        "drawn": [],
+    }
     tokens = parser.parse(_UNPRINTABLE.sub("", markdown), env)
     contents = _contents(tokens)
     body = nh3.clean(
@@ -164,6 +190,8 @@ def render_body(markdown: str, *, rich: bool = True) -> str:
         url_relative="pass_through",
         filter_style_properties={"text-align"},
     )
+    for number, svg in enumerate(env["drawn"]):
+        body = body.replace(f"{env['marker']}{number}", _diagram_image(svg))
     if not contents:
         return body
     head, title_end, rest = body.partition("</h1>\n")
@@ -227,7 +255,9 @@ def _contents(tokens: Sequence[Token]) -> str:
     return f'<div class="contents">\n<ul>\n{items}</ul>\n</div>\n'
 
 
-def render_document(markdown: str, title: str) -> str:
+def render_document(
+    markdown: str, title: str, diagrams: Mapping[str, str] | None = None
+) -> str:
     """Return a complete HTML page that needs no other file or network access."""
     light = HtmlFormatter(style="default").get_style_defs(".highlight")
     dark = HtmlFormatter(style="github-dark").get_style_defs(".highlight")
@@ -244,7 +274,7 @@ def render_document(markdown: str, title: str) -> str:
         f'<title dir="auto">{escape(_UNPRINTABLE.sub("", title))}</title>\n'
         f"<style>{styles}</style>\n"
         "</head>\n<body>\n<main>\n"
-        f"{render_body(markdown)}"
+        f"{render_body(markdown, diagrams=diagrams)}"
         "</main>\n</body>\n</html>\n"
     )
 
@@ -256,6 +286,7 @@ def _build_parser(*, rich: bool) -> MarkdownIt:
     parser.add_render_rule("footnote_caption", _render_footnote_number)
     parser.core.ruler.push("drop_comments", _drop_comments)
     parser.add_render_rule("image", _render_image_as_link)
+    parser.add_render_rule("fence", _render_fence)
     parser.core.ruler.push("auto_direction", _set_auto_direction)
     if rich:
         parser.options["highlight"] = _highlight_code
@@ -305,6 +336,34 @@ def _set_auto_direction(state: StateCore) -> None:
     for token in state.tokens:
         if token.type in _DIRECTIONAL:
             token.attrSet("dir", "auto")
+
+
+def _is_diagram(token: Token) -> bool:
+    return token.type == "fence" and token.info.split()[:1] == ["mermaid"]
+
+
+def _render_fence(
+    renderer: RendererHTML,
+    tokens: Sequence[Token],
+    index: int,
+    options: OptionsDict,
+    env: MutableMapping[str, Any],
+) -> str:
+    """Render a drawn diagram as a placeholder, any other block as usual."""
+    token = tokens[index]
+    svg = env.get("diagrams", {}).get(token.content) if _is_diagram(token) else None
+    if not svg:
+        return renderer.fence(tokens, index, options, env)
+    env["drawn"].append(svg)
+    return f'<div class="diagram">{env["marker"]}{len(env["drawn"]) - 1}</div>\n'
+
+
+def _diagram_image(svg: str) -> str:
+    """An image whose SVG cannot run scripts or load anything, at its own size."""
+    data = base64.b64encode(svg.encode()).decode()
+    size = _VIEW_BOX.search(svg)
+    dimensions = f' width="{size[1]}" height="{size[2]}"' if size else ""
+    return f'<img alt="Diagram"{dimensions} src="data:image/svg+xml;base64,{data}">'
 
 
 def _render_image_as_link(

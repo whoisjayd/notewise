@@ -5,7 +5,7 @@ import { DOCS_PAGES, docsPath } from "./nav";
 
 // Fetched when search is first opened, not with the page.
 const sources = import.meta.glob<string>("../../content/**/*.mdx", {
-  query: "?raw",
+  query: "?raw&search",
   import: "default",
 });
 
@@ -44,14 +44,27 @@ async function buildIndex(): Promise<Section[]> {
             heading: name,
             text: "",
           });
-        } else if (!/^\s*<\/?[A-Z]/.test(line)) {
-          sections[sections.length - 1]!.text += ` ${line.replace(/[`*|]|\]\([^)]*\)|\[/g, "")}`;
+        } else if (!fenced && !/^\s*(<|\/>|[a-zA-Z-]+=)/.test(line)) {
+          const plain = line.replace(/<[^>]*>|[`*|]|\]\([^)]*\)|\[/g, "");
+          sections[sections.length - 1]!.text += ` ${plain}`;
         }
       }
       return sections;
     }),
   );
   return pages.flat();
+}
+
+/** About 120 characters around the first match, from a word start. */
+function excerpt(text: string, word: string) {
+  const plain = text.replace(/\s+/g, " ").trim();
+  const found = plain.toLowerCase().indexOf(word);
+  let start = Math.max(0, found - 30);
+  if (start > 0) start = plain.indexOf(" ", start) + 1 || start;
+  const end = Math.min(plain.length, start + 120);
+  const cut = end < plain.length ? plain.lastIndexOf(" ", end) : end;
+  const body = plain.slice(start, cut > start ? cut : end);
+  return `${start > 0 ? "…" : ""}${body}${end < plain.length ? "…" : ""}`;
 }
 
 function find(index: Section[], query: string) {
@@ -63,21 +76,21 @@ function find(index: Section[], query: string) {
       const all = `${title} ${section.text.toLowerCase()}`;
       if (!words.every((word) => all.includes(word))) return null;
       const score = words.filter((word) => title.includes(word)).length;
-      const at = Math.max(0, section.text.toLowerCase().indexOf(words[0]!) - 30);
-      return { section, score, excerpt: section.text.slice(at, at + 120).trim() };
+      return { section, score, excerpt: excerpt(section.text, words[0]!) };
     })
     .filter((hit) => hit !== null)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 8);
+    .slice(0, 6);
 }
 
 // The platform never changes while the page is open.
 const never = () => () => {};
 const isApple = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
 
-export function Search() {
+export function Search({ variant = "bar" }: { variant?: "bar" | "field" }) {
   const apple = useSyncExternalStore(never, isApple, () => false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<Section[]>([]);
@@ -96,6 +109,7 @@ export function Search() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!trigger.current?.offsetParent) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         openRef.current();
@@ -107,7 +121,17 @@ export function Search() {
 
   return (
     <>
-      <button type="button" className="search-button" onClick={open}>
+      <button
+        ref={trigger}
+        type="button"
+        className="search-button"
+        data-variant={variant}
+        onClick={open}
+        aria-label="Search docs"
+      >
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+          <path d="M7 12.500a5.500 5.500 0 100-11 5.500 5.500 0 000 11zM11 11l3.500 3.500" />
+        </svg>
         <span>Search docs</span>
         <kbd>{apple ? "⌘K" : "Ctrl K"}</kbd>
       </button>

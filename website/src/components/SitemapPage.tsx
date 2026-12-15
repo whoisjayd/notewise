@@ -12,7 +12,7 @@ const GROUPS = [
   ...DOCS_NAV.map(
     (section) =>
       [
-        section.group ?? "Start",
+        section.group,
         section.pages.map((slug) => [DOCS_TITLES[slug]!, docsPath(slug)] as const),
       ] as const,
   ),
@@ -21,25 +21,27 @@ const GROUPS = [
 export function SitemapPage() {
   return (
     <Page>
-      <div className="hero">
+      <div className="wrap hero">
         <h1>Sitemap</h1>
         <p className="lede">
           Browsers get this list. Crawlers and command line tools get XML from the same address.
         </p>
       </div>
-      {GROUPS.map(([title, entries]) => (
-        <section className="row" key={title}>
-          <h2>{title}</h2>
-          <ul className="features">
-            {entries.map(([name, path]) => (
-              <li key={path}>
-                <a href={path}>{name}</a>
-                <span>{path}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <div className="wrap sitemap">
+        {GROUPS.map(([title, entries]) => (
+          <section key={title}>
+            <h2>{title}</h2>
+            <ul>
+              {entries.map(([name, path]) => (
+                <li key={path}>
+                  <a href={path}>{name}</a>
+                  <span>{path}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </Page>
   );
 }

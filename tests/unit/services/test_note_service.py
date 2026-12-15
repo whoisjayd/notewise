@@ -9,7 +9,12 @@ from notewise.domain.models import (
     Transcript,
     VideoInfo,
 )
-from notewise.services.note_service import MAX_MARKDOWN_BYTES, NoteService
+from notewise.services.note_service import (
+    MAX_MARKDOWN_BYTES,
+    MAX_SECTIONS_PER_SAVE,
+    NoteService,
+    Section,
+)
 
 
 VIDEO_ID = "abcdefghijk"
@@ -199,3 +204,36 @@ def test_an_edited_chapter_must_follow_the_template(service, notes):
     with pytest.raises(AppError) as error:
         service.finalize_note(VIDEO_ID)
     assert error.value.code is ErrorCode.INVALID_INPUT
+
+
+def test_save_sections_stores_each_part(service, notes):
+    saved = service.save_sections(VIDEO_ID, [Section(2, "second"), Section(1, "first")])
+
+    assert saved.saved_parts == (2, 1)
+    assert saved.part == 1
+    assert saved.missing_parts == ()
+    assert notes.parts[VIDEO_ID] == {1: "first", 2: "second"}
+
+
+@pytest.mark.parametrize(
+    "sections",
+    [
+        [],
+        [Section(1, "a"), Section(1, "b")],
+        [Section(1, "a"), Section(9, "b")],
+        [Section(1, "a"), Section(2, "  ")],
+    ],
+)
+def test_save_sections_writes_nothing_when_one_is_bad(service, notes, sections):
+    with pytest.raises(AppError) as error:
+        service.save_sections(VIDEO_ID, sections)
+
+    assert error.value.code is ErrorCode.INVALID_INPUT
+    assert not notes.parts.get(VIDEO_ID)
+
+
+def test_save_sections_limits_one_call(service):
+    many = [Section(1, "x")] * (MAX_SECTIONS_PER_SAVE + 1)
+
+    with pytest.raises(AppError):
+        service.save_sections(VIDEO_ID, many)

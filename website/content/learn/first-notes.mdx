@@ -1,0 +1,78 @@
+---
+title: "Tutorial: your first notes"
+description: "Install NoteWise, connect your coding agent, turn a four-minute lecture into a checked study note and export it as a PDF."
+---
+
+In this tutorial, you install NoteWise, connect your coding agent and turn a four-minute lecture into a checked note and a PDF. It takes about ten minutes, and you don't need an API key.
+
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and a coding agent such as Claude Code, Codex or Cursor. For the PDF step you also need Edge, Chrome or Chromium.
+
+## Install and connect
+
+Three steps put NoteWise on your machine and make your agent aware of it. You do them once.
+
+<Steps>
+  <Step title="Install NoteWise">
+    ```bash
+    uv tool install --python 3.13 --compile-bytecode notewise
+    notewise --version
+    ```
+
+    The version number appears. If the shell says `notewise` is not found, run `uv tool update-shell` and open a new terminal.
+
+  </Step>
+  <Step title="Connect your agent">
+    ```bash
+    notewise setup
+    ```
+
+    [`notewise setup`](/reference/cli#setup) lists each change it will make to your agent's configuration and asks before it applies them. Answer `y`.
+
+  </Step>
+  <Step title="Start a new session">
+    Open a new session in your agent so that it loads the [MCP tools](/reference/mcp-tools) and the `video-notes` skill.
+  </Step>
+</Steps>
+
+## Write the notes
+
+Ask your agent for notes from a video. The one below has captions and runs for about four minutes.
+
+```text
+Use NoteWise to make study notes from https://www.youtube.com/watch?v=emrHcqEvXpw
+```
+
+The agent looks up the video with [`get_video`](/reference/mcp-tools#get_video), reads each part with [`get_transcript`](/reference/mcp-tools#get_transcript), saves a section for it with [`save_note`](/reference/mcp-tools#save_note) and finishes with [`finalize_note`](/reference/mcp-tools#finalize_note). You see each tool call as it runs. This video has four parts, so the agent saves four sections.
+
+When it finishes, open the folder that it names. It holds the note as one Markdown file, and a folder with the section files that the note was built from. [Files and storage](/reference/files#layout) shows the full layout.
+
+## Check the notes
+
+NoteWise confirms that every part has a section. It can't confirm that the sections are right, so read the note before you rely on it.
+
+Ask the agent to check one section against the transcript:
+
+```text
+List the headings of the note, then check the section on the chain rule against the transcript.
+```
+
+The agent lists the headings with [`read_note`](/reference/mcp-tools#read_note), reads that one section and fixes any mistake with [`edit_note`](/reference/mcp-tools#edit_note). [Check and correct notes](/use/edit-notes) covers the details.
+
+## Export a PDF
+
+Ask the agent to export the note. It calls [`export_note`](/reference/mcp-tools#export_note).
+
+```text
+Export the notes as a PDF.
+```
+
+The PDF appears beside the Markdown file. If no browser is installed, you get an HTML file and a warning instead. See [Export to HTML, PDF and DOCX](/use/export).
+
+## What you did
+
+<Check>
+  You installed NoteWise, connected an agent, made a checked note and exported it. `notewise setup` is a one-time step, so every later video starts at the prompt.
+</Check>
+
+- The agent wrote the notes. NoteWise fetched the transcript, tracked the parts and exported the result.
+- The finished note is a plain Markdown file that you can read and edit.

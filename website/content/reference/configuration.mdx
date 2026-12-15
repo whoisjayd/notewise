@@ -1,12 +1,13 @@
 ---
 title: "Configuration"
-description: "Configure NoteWise with environment variables: output folder, state folder, cookie file, proxy and PDF browser, and how to set them in your agent client."
-keywords: ["environment variables", "NOTEWISE_OUTPUT_DIR", "NOTEWISE_HOME", "cookies", "proxy"]
+description: "The environment variables that configure NoteWise: output folder, state folder, cookie file, proxy and PDF browser, and where to set them."
 ---
 
-NoteWise needs no configuration file and no API key. It reads a few environment variables, all optional. An empty value counts as unset.
+NoteWise needs no configuration file and no API key. It reads a few environment variables, all optional, and an empty value counts as unset. This page lists the variables and shows where to set them for your agent.
 
 ## Variables
+
+Each variable below is optional. The MCP server and the command line read the same ones.
 
 <ParamField path="NOTEWISE_OUTPUT_DIR" type="path">
   Where notes and exports are written. See [Output folder](/reference/files#output-folder) for the default.
@@ -17,7 +18,7 @@ NoteWise needs no configuration file and no API key. It reads a few environment 
 </ParamField>
 
 <ParamField path="NOTEWISE_COOKIE_FILE" type="path">
-  A cookie file in Netscape format, for videos your account can see. NoteWise reads it and never rewrites it. Only the primary extractor (`yt-dlp`) uses it, not the fallback.
+  A cookie file in Netscape format, for videos your account can see. NoteWise reads it and never rewrites it. Only the primary extractor (`yt-dlp`) uses it, not the fallback. See [Cookies](/reference/privacy#cookies).
 </ParamField>
 
 <ParamField path="NOTEWISE_PROXY" type="URL">
@@ -25,14 +26,14 @@ NoteWise needs no configuration file and no API key. It reads a few environment 
 </ParamField>
 
 <ParamField path="NOTEWISE_BROWSER" type="name or path">
-  Browser for PDF export, instead of searching for Edge, Chrome or Chromium.
+  Browser for [PDF export](/use/export#export-a-pdf), instead of searching for Edge, Chrome or Chromium.
 </ParamField>
 
 <ParamField path="NOTEWISE_PYPI_URL" type="URL" default="https://pypi.org/pypi">
-  Package index asked by `update` and `doctor`, for mirrors.
+  Package index asked by [`update`](/reference/cli#update) and [`doctor`](/reference/cli#doctor), for mirrors.
 </ParamField>
 
-`CLAUDE_PROJECT_DIR` is set by Claude Code. When `NOTEWISE_OUTPUT_DIR` is unset, notes go to `notes/` inside that project.
+Claude Code sets `CLAUDE_PROJECT_DIR`. When `NOTEWISE_OUTPUT_DIR` is unset, notes go to `notes/` inside that project.
 
 <Warning>
   A cookie file gives access to your account, and automated requests with it can get the account restricted. Use it only when needed, ideally with a spare account, and keep it out of repositories.
@@ -40,7 +41,7 @@ NoteWise needs no configuration file and no API key. It reads a few environment 
 
 ## Where to set them
 
-The MCP server reads the environment your agent gives it, so set variables in the server entry.
+The MCP server reads the environment that your agent gives it, so set variables in the server entry. The tabs show the common ways. Use the same values for the server and the CLI, or they look in different folders.
 
 <Tabs>
   <Tab title="Claude Code">
@@ -88,5 +89,3 @@ The MCP server reads the environment your agent gives it, so set variables in th
 
   </Tab>
 </Tabs>
-
-Use the same values for the MCP server and the CLI, or they will look in different folders.

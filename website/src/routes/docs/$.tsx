@@ -3,7 +3,7 @@ import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { loadDocs } from "@/docs/content";
 import { DocsRoute } from "@/docs/DocsRoute";
 import { toMarkdown } from "@/docs/markdown";
-import { DOCS_PAGES, docsPath } from "@/docs/nav";
+import { docsPath, isDocsSlug } from "@/docs/nav";
 import { redirectFor } from "@/docs/redirects";
 import { docsSource } from "@/docs/sources";
 import { SITE_URL } from "@/lib/siteMeta";
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/docs/$")({
   loader: async ({ params }) => {
     const slug = slugOf(params._splat);
     if (slug === "index" && params._splat) throw redirect({ href: "/docs", statusCode: 308 });
-    if (!DOCS_PAGES.includes(slug)) throw notFound();
+    if (!isDocsSlug(slug)) throw notFound();
     const { title, description } = (await loadDocs(slug)).frontmatter;
     return { slug, title, description };
   },

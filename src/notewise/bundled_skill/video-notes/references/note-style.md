@@ -45,6 +45,20 @@ Three to five questions. Every answer must follow from the notes.
 - Nothing about how the notes were made: no tool names, search or verification logs, change lists, status notes or remarks to the user. Those belong in your chat reply.
 - No preamble, filler, hype, generic conclusion or closing offer. Do not say something is important; show why.
 
+## Plain prose
+
+Write the way a good teacher explains, not the way a model pads. These patterns mark text as machine-written and make a chapter harder to trust. Edit them out of every section before saving. Change the wording only: never add a fact, number, example or source that the transcript or your checks do not support.
+
+- **Staging.** No "It is not just X, it is Y", no "Here is the key point", no one-line dramatic closers, no sayings that sound deep. Say the point once, plainly.
+- **Rhythm by rule.** Do not force triads, open consecutive sentences the same way, use a dash as the default connector or stack qualifiers ("could potentially"). Prefer the active voice with a named subject.
+- **Inflated words.** Cut "delve", "intricate", "landscape", "pivotal", "crucial", "game-changer", "seamless" and sales language. Use "is" and "has", not "serves as" or "boasts". No trailing "-ing" phrases that only gesture at significance.
+- **Borrowed authority.** Not "experts say" or "studies show". Give the source in a footnote, or leave the claim out.
+- **Decoration.** No bold for emphasis in running text, no emoji, no heading that restates the first sentence under it, no sentence that describes the document ("The table below shows"). State what the table shows.
+- **Chat residue.** No "Great question", "Let us dive in", "I hope this helps", and no guesses written as fact. If the sources do not say, write that they do not.
+- **Wrong reader.** Do not re-explain what "Before you start" already assumes.
+
+Patterns are signs, not proof: a single dash or "crucial" is fine when it is the exact word. Keep the original when it already reads plainly.
+
 ## Structure
 
 Transcript parts are only how the material is fetched and saved. The chapter follows the ideas.
@@ -54,11 +68,19 @@ Transcript parts are only how the material is fetched and saved. The chapter fol
 - Name sections for ideas ("Why search takes log n steps"), never for time or order. No chunk labels, marketing words, HTML or hand-written table of contents; exports add contents.
 - A part that only repeats or barely starts an idea: fold it into the neighbouring section and save it as `<!-- covered in "Section name" -->`. It then adds nothing to the document.
 - Write mathematics as TeX: `$n \log n$` inline, `$$ ... $$` on lines of its own for a displayed formula. Code blocks are for code and commands only, never for equations.
+- Draw a process, a hierarchy or a relationship as a Mermaid diagram in a ```` ```mermaid ```` block when a picture explains it better than a paragraph, and put one sentence before it that says what it shows. Keep it small: a handful of nodes with short labels. HTML and PDF exports draw it; DOCX keeps the code.
 - Number footnotes within each part from `[^1]`, each defined in that part. `finalize_note` renumbers them and lists a repeated source once.
 
 ## Parts
 
-Each part is saved alone and joined later. Do not repeat what an earlier part taught; name it. Introduce a term once, where it is first needed.
+Each part is saved alone and joined later, so the chapter has to read as one piece. Parts are cut by size, at the nearest pause or end of a sentence; an idea often starts in one part and ends in another.
+
+- Each page shows `previous_ending` and `next_beginning`. Use them to see where the idea was left and where it goes next, not to copy.
+- Continue, do not restart. When the previous part ended inside an idea, open with `###` and carry on from that point. Do not introduce the idea again, restate its definition or recap what the section above already taught.
+- Open a new `##` section only when a new idea begins. A part that starts mid-sentence belongs to the idea before it.
+- Say each thing once, where it is first needed. Later sections name it and move on; a term gets its definition once, in Key terms as well as at first use, and nowhere else.
+- No connective filler between parts: no "as we saw", "next, we turn to", "in this part".
+- Before saving the last part, re-read the headings you wrote. Merge or reorder sections that repeat each other.
 
 ## Language
 

@@ -1,17 +1,19 @@
 ---
-title: "Quizzes"
-description: "Ask your agent for a multiple-choice quiz from the same video. NoteWise saves it beside the notes, where you can export it like any document."
+title: "Make a quiz"
+description: "Ask your agent for a multiple-choice quiz about a video, saved beside the notes and exported like any document."
 ---
 
-A quiz is a Markdown file of multiple-choice questions, with answers and explanations, written by your agent about the whole video.
+A quiz is a Markdown file of multiple-choice questions, with answers and explanations, that your agent writes about the whole video. This guide shows how to ask for one, how it is saved and where to find it.
 
-## Setup
+## Ask for a quiz
+
+Ask your agent after the notes exist, or for a video you just fetched.
 
 ```text
 Make a quiz for these notes
 ```
 
-The skill asks for 10 to 15 questions with four options, an answer and an explanation. Ask for another number if you like. It is saved as `<title>_quiz.md`. This is the first question of a three question quiz made for the example video:
+The skill asks for 10 to 15 questions with four options, an answer and an explanation. Ask for another number if you prefer. This is the first question of a three-question quiz made for the example video:
 
 ```markdown 9.1 Uniform Circular Motion_quiz.md
 **Q1.** An object moves on a circle at constant speed. What is true of its acceleration?
@@ -25,9 +27,9 @@ D) It points away from the centre
 **Explanation:** Velocity is a vector, so a change of direction alone is an acceleration.
 ```
 
-## Saving
+## How a quiz is saved
 
-The agent saves it with `save_note` using `kind="quiz"` and no part. From a shell:
+The agent saves the quiz with [`save_note`](/reference/mcp-tools#save_note), passing `kind` as `quiz` and no part. It lands beside the notes as `<title>_quiz.md`. From a shell:
 
 ```bash
 notewise save emrHcqEvXpw --kind quiz --file quiz.md --json
@@ -44,4 +46,4 @@ notewise save emrHcqEvXpw --kind quiz --file quiz.md --json
 }
 ```
 
-To replace a quiz, ask for it: the previous one is kept as `.bak`. To print it, see [Export](/use/export).
+A quiz is saved whole, never by part. To replace a quiz, ask for a new one: the previous one is kept as `.bak`. To print it or share it, [export it](/use/export) with `kind` set to `quiz`. To study it with flashcards, [export it as Anki cards](/use/export#export-anki-cards).

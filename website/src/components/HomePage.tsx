@@ -1,14 +1,7 @@
-import type { ReactNode } from "react";
-
 import note from "@/content/noteSample.json";
 import { GITHUB_URL } from "@/lib/siteMeta";
-import { Copyable } from "./Copyable";
 import { InstallTabs } from "./InstallTabs";
 import { Page } from "./Page";
-import { SessionSteps } from "./SessionSteps";
-import { Tabs } from "./Tabs";
-
-const PROMPT = `Make study notes from ${note.sourceUrl}`;
 
 const FLOW = [
   ["You give a link", "A YouTube video with captions, or your own SRT, VTT or TXT transcript."],
@@ -20,11 +13,15 @@ const FLOW = [
 ] as const;
 
 const FEATURES = [
-  ["Resume", "Saved sections stay on disk for a later session.", "use/notes"],
   ["Playlists", "A checklist of videos, worked through one at a time.", "use/playlists"],
   ["Your transcripts", "SRT, VTT or TXT files work too.", "use/transcripts"],
   ["Quizzes", "Saved next to the notes when you ask for one.", "use/quizzes"],
-  ["MCP server", "Nine tools over stdio.", "reference/mcp-tools"],
+  [
+    "Long videos",
+    "Parts of about 14,000 bytes, so hours of lecture stay consistent.",
+    "use/long-videos",
+  ],
+  ["MCP server", "Twelve tools over stdio.", "reference/mcp-tools"],
   ["Command line", "The same operations, with JSON output.", "reference/cli"],
 ] as const;
 
@@ -51,135 +48,87 @@ const QUESTIONS = [
   ],
 ] as const;
 
-function Stage(props: {
+function Section({
+  id,
+  title,
+  intro,
+  children,
+}: {
+  id: string;
   title: string;
-  text: string;
-  href: string;
-  action: string;
-  children: ReactNode;
+  intro?: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="stage">
-      <div className="stage-media">{props.children}</div>
-      <div className="stage-text">
-        <h3>{props.title}</h3>
-        <p>{props.text}</p>
-        <a className="button" href={props.href}>
-          {props.action}
-        </a>
+    <section className="band" aria-labelledby={id}>
+      <div className="wrap">
+        <div className="section-head">
+          <h2 id={id}>{title}</h2>
+          {intro && <p>{intro}</p>}
+        </div>
+        {children}
       </div>
-    </div>
+    </section>
   );
 }
 
 export function HomePage() {
-  const [firstPage, secondPage] = note.pages;
+  const [firstPage] = note.pages;
   return (
     <Page>
-      <div className="hero">
-        <h1>Study notes from a video, written by your coding agent</h1>
-        <p className="lede">
-          NoteWise is a command line tool and MCP server. It gives your agent a YouTube
-          video&rsquo;s captions in parts, saves each section it writes, and builds the document
-          only when every part has one.
-        </p>
-        <div className="hero-action" id="install">
-          <InstallTabs />
-          <p>
-            Then run <code>notewise setup</code> to connect your agent.
+      <div className="wrap hero">
+        <div className="hero-text">
+          <h1>Study notes from a video, written by your coding agent</h1>
+          <p className="lede">
+            NoteWise gives your agent a YouTube video&rsquo;s captions in parts, saves each section
+            it writes, and builds the document only when every part has one. No API key.
+          </p>
+          <div className="hero-action" id="install">
+            <InstallTabs />
+            <p className="hint">
+              Then run <code>notewise setup</code> to connect your agent.
+            </p>
+          </div>
+          <p className="hero-links">
+            <a className="button" href="/docs/learn/first-notes">
+              Make your first notes
+            </a>
+            <a className="button" href="/docs">
+              Read the docs
+            </a>
           </p>
         </div>
+        <figure className="hero-figure">
+          <a href="/sample/bst-notes.pdf">
+            <img {...firstPage!} loading="eager" />
+          </a>
+          <figcaption>
+            Page 1 of {note.pageCount}, from a {note.length} lecture:{" "}
+            <a href={note.sourceUrl}>{note.title}</a>. The notes are unedited.
+          </figcaption>
+        </figure>
       </div>
 
-      <section className="sample" aria-labelledby="output-heading">
-        <h2 id="output-heading" className="sr-only">
-          What you get
-        </h2>
-        <Tabs
-          label="Sample output"
-          tabs={[
-            {
-              id: "pdf",
-              label: "PDF",
-              content: (
-                <Stage
-                  title={`${note.pageCount} page PDF`}
-                  text={`From a ${note.length} lecture, with a contents list and timestamps.`}
-                  href="/sample/bst-notes.pdf"
-                  action="Open the PDF"
-                >
-                  <img {...firstPage!} loading="eager" />
-                </Stage>
-              ),
-            },
-            {
-              id: "markdown",
-              label: "Markdown",
-              content: (
-                <Stage
-                  title="Markdown file"
-                  text="A plain file on your disk, with review questions and a diagram."
-                  href="/sample/bst-notes.md"
-                  action="Download it"
-                >
-                  <img {...secondPage!} loading="lazy" />
-                </Stage>
-              ),
-            },
-            {
-              id: "html",
-              label: "HTML and DOCX",
-              content: (
-                <Stage
-                  title="Web page or Word"
-                  text="One self-contained HTML file with a dark mode, or a Word document."
-                  href="/sample/bst-notes.html"
-                  action="Open the HTML"
-                >
-                  <img
-                    src="/sample/page-html.webp"
-                    alt="The HTML export in a dark theme: title, contents list and first section."
-                    width="720"
-                    height="940"
-                    loading="lazy"
-                  />
-                </Stage>
-              ),
-            },
-          ]}
-        />
-        <p className="hint">
-          Made from <a href={note.sourceUrl}>{note.title}</a>, a YouTube lecture. The notes are
-          unedited.
-        </p>
-      </section>
+      <Section
+        id="how-heading"
+        title="How it works"
+        intro="NoteWise runs on your machine and keeps track of the work. Your agent does the writing."
+      >
+        <ol className="flow">
+          {FLOW.map(([name, text], index) => (
+            <li key={name}>
+              <span className="flow-number" aria-hidden="true">
+                {index + 1}
+              </span>
+              <h3>{name}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
 
-      <section className="row" aria-labelledby="how-heading">
-        <h2 id="how-heading">How it works</h2>
-        <div>
-          <p>
-            NoteWise runs on your machine and keeps track of the work. Your agent does the writing,
-            so there is no API key.
-          </p>
-          <ol className="flow">
-            {FLOW.map(([name, text]) => (
-              <li key={name}>
-                <h3>{name}</h3>
-                <p>{text}</p>
-              </li>
-            ))}
-          </ol>
-          <h3 className="sub">A real run on the same lecture</h3>
-          <SessionSteps />
-          <p className="hint">
-            Some lines of the first output are left out, and the home folder is written as ~.
-          </p>
-        </div>
-      </section>
-
-      <section className="row" aria-labelledby="more-heading">
-        <h2 id="more-heading">What else it does</h2>
-        <ul className="cells">
+      <Section id="more-heading" title="What it does">
+        <ul className="features">
           {FEATURES.map(([name, text, path]) => (
             <li key={name}>
               <a href={`/docs/${path}`}>
@@ -189,40 +138,9 @@ export function HomePage() {
             </li>
           ))}
         </ul>
-      </section>
+      </Section>
 
-      <section className="row" aria-labelledby="start-heading">
-        <h2 id="start-heading">Get started</h2>
-        <ol className="start">
-          <li>
-            <h3>Install</h3>
-            <p>One command, with uv or the install script.</p>
-            <a className="button solid" href="#install">
-              Install command
-            </a>
-          </li>
-          <li>
-            <h3>Connect your agent</h3>
-            <p>It shows each change and asks before writing.</p>
-            <a className="button" href="/docs/agents">
-              Agent setup
-            </a>
-            <Copyable text="notewise setup" label="setup command" />
-            <p>Setup is tested with Claude Code, Codex and OpenCode.</p>
-          </li>
-          <li>
-            <h3>Ask for notes</h3>
-            <p>Give your agent a link.</p>
-            <a className="button" href="/docs/use/notes">
-              How notes work
-            </a>
-            <Copyable text={PROMPT} label="example prompt" />
-          </li>
-        </ol>
-      </section>
-
-      <section className="row" aria-labelledby="know-heading">
-        <h2 id="know-heading">Questions</h2>
+      <Section id="know-heading" title="Questions">
         <div className="faq">
           {QUESTIONS.map(([question, answer]) => (
             <details key={question}>
@@ -231,22 +149,21 @@ export function HomePage() {
             </details>
           ))}
         </div>
-      </section>
+      </Section>
 
       <section className="final" aria-labelledby="final-heading">
-        <h2 id="final-heading">Make notes from your next lecture</h2>
-        <p>Free and open source under Apache-2.0. No account and no hosted service.</p>
-        <p>
-          <a className="button solid" href="/install">
-            Install NoteWise
-          </a>
-          <a className="button" href="/docs">
-            Read the docs
-          </a>
-          <a className="button" href={GITHUB_URL}>
-            View on GitHub
-          </a>
-        </p>
+        <div className="wrap">
+          <h2 id="final-heading">Make notes from your next lecture</h2>
+          <p>Free and open source under Apache-2.0. No account and no hosted service.</p>
+          <p className="actions">
+            <a className="button solid" href="/install">
+              Install NoteWise
+            </a>
+            <a className="button" href={GITHUB_URL}>
+              View on GitHub
+            </a>
+          </p>
+        </div>
       </section>
     </Page>
   );

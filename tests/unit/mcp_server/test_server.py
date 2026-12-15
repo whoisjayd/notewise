@@ -79,6 +79,44 @@ def test_import_to_exported_document(server):
     assert Path(results[-1].structured_content["exports"][0]["path"]).is_file()
 
 
+def test_long_video_tools_outline_read_and_batch_save(server):
+    text = "line one\nline two"
+    imported = run(server, ("import_transcript", {"title": "T", "text": text}))[0]
+    video_id = imported.structured_content["video_id"]
+
+    outline, page, saved = run(
+        server,
+        ("get_outline", {"video_id": video_id}),
+        ("get_transcript", {"video_id": video_id, "count": 3}),
+        (
+            "save_note",
+            {"video_id": video_id, "sections": [{"part": 1, "markdown": "body"}]},
+        ),
+    )
+
+    assert outline.structured_content["total_parts"] == 1
+    assert page.structured_content["last_part"] == 1
+    assert saved.structured_content["saved_parts"] == [1]
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"sections": [{"part": 1, "markdown": "x"}], "markdown": "y"},
+        {"sections": [{"part": 1, "markdown": "x"}], "part": 1},
+        {},
+    ],
+)
+def test_save_note_needs_markdown_or_sections(server, arguments):
+    video_id = run(server, ("import_transcript", {"title": "T", "text": "hi"}))[0]
+    video_id = video_id.structured_content["video_id"]
+
+    result = run(server, ("save_note", {"video_id": video_id, **arguments}))[0]
+
+    assert result.is_error
+    assert "invalid_input" in result.content[0].text
+
+
 @pytest.mark.parametrize(
     ("name", "arguments", "expected"),
     [

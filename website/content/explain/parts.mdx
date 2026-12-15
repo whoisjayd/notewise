@@ -1,0 +1,49 @@
+---
+title: "Parts and long videos"
+description: "How NoteWise cuts a transcript into parts, why each part is about 14,000 bytes and what keeps the numbering and the notes consistent."
+---
+
+A two-hour lecture can't be written in one call, so NoteWise cuts the transcript into parts and your agent writes one section for each. The risk is notes that read like separate documents: uneven in length, repeating each other or starting in the middle of a thought. This page explains how the cuts are chosen and how the reading rules prevent those problems. To work with parts, see [Write notes for a long video](/use/long-videos).
+
+## What a part is
+
+A part is a run of caption lines that NoteWise gives to your agent in one read. Parts are numbered from 1 and each has a title and a start time.
+
+- Each chapter is one part. Speech before the first chapter becomes a part called `Introduction`.
+- A chapter longer than 14,000 bytes, or a video without chapters, is split further. Those parts are numbered, for example `Setup (2)`.
+- Splits fall between caption lines, so no caption is dropped.
+
+This is the part list of [9.1 Uniform Circular Motion](https://www.youtube.com/watch?v=emrHcqEvXpw), a lecture from MIT OpenCourseWare. It has three chapters that start at 1:08, 1:36 and 2:16, so NoteWise reports four parts.
+
+| Part | Title                                    | Starts |
+| ---- | ---------------------------------------- | ------ |
+| 1    | Introduction                             | 0:03   |
+| 2    | The Derivative of Velocity               | 1:09   |
+| 3    | Calculate the Derivative of the Velocity | 1:38   |
+| 4    | Chain Rule                               | 2:16   |
+
+The times are those of the first caption line in each part, so they can differ by a second or two from the chapter marks.
+
+## Where the cuts go
+
+When a video has no chapters, NoteWise picks each cut with three goals, in this order.
+
+1. **Few parts.** It uses the fewest parts that fit the size limit, so a part is never needlessly short.
+2. **Even parts.** Among the cuts that keep the count, it prefers parts of nearly equal size.
+3. **Natural breaks.** It prefers a long pause in the speech or the end of a sentence, so a cut doesn't land in the middle of a thought.
+
+A chapter that fits stays one part, because the author already chose that break.
+
+## Why the limit is 14,000 bytes
+
+Some clients truncate a tool result at about 20 KiB. A part and its metadata stay below that, so nothing is silently cut off before your agent sees it.
+
+## Why part numbers stay fixed
+
+Part numbers must always point at the same text, or a resumed session would write into the wrong place. So NoteWise decides the cuts once, from the cached transcript, and fixes the caption language when the first section is saved.
+
+## How reading stays continuous
+
+Each read returns the last lines before the page (`previous_ending`) and the first lines after it (`next_beginning`). The `video-notes` skill tells the agent to start a section where the previous one ended, without a recap, and to end it so that the next section needs no bridge. It also tells the agent not to repeat an idea that an earlier section already explained, and to refer to that section instead.
+
+A section that only repeats an earlier idea can hold a single HTML comment such as `<!-- covered in "Uniform circular motion" -->`. The part counts as covered, and the comment adds nothing to the document.

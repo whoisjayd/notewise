@@ -1,11 +1,13 @@
 ---
-title: "Playlists"
-description: "A NoteWise job is a saved checklist for a playlist or several videos: open it, follow the next action, skip failed videos, page results and resume."
+title: "Work through a playlist"
+description: "Open a job for a playlist or several videos, follow its next action, skip videos that fail and resume later."
 ---
 
-A job is a saved checklist of videos that your agent works through; nothing runs in the background, so you can stop and continue later.
+A job is a saved checklist of videos that your agent works through. Nothing runs in the background, so you can stop at any point and continue later. This guide shows how to open a job, read its status, skip a video and page through a large one.
 
-## Setup
+## Open a job
+
+Give your agent a playlist or several video links. The agent calls [`open_job`](/reference/mcp-tools#open_job), and from a shell you run [`notewise job open`](/reference/cli#job).
 
 <Tabs>
   <Tab title="Ask your agent">
@@ -21,11 +23,10 @@ A job is a saved checklist of videos that your agent works through; nothing runs
     # Several videos
     notewise job open https://www.youtube.com/watch?v=emrHcqEvXpw https://www.youtube.com/watch?v=prCwfSiWuq0 --json
     ```
-
   </Tab>
 </Tabs>
 
-The second command, run after notes for the first video already existed, returned:
+The second command, run after notes for the first video already existed, returned this:
 
 ```json
 {
@@ -50,13 +51,11 @@ The second command, run after notes for the first video already existed, returne
 }
 ```
 
-Some fields are left out. A video in a list you typed shows its id as title until it has been looked up.
+Some fields are left out. A video in a list you typed shows its id as its title until it has been looked up. Opening the same source again returns the same job and adds videos that joined the playlist since.
 
-Opening the same source again returns the same job and adds videos that joined the playlist since.
+## Read the status
 
-## Status
-
-The agent does `next_video_id`, then asks for the job again. A started video comes before a new one.
+The agent does `next_video_id`, then asks for the job again with [`get_job`](/reference/mcp-tools#get_job). A video that was started comes before a new one. Each video has one of these statuses.
 
 | Status        | Meaning                             |
 | ------------- | ----------------------------------- |
@@ -67,9 +66,9 @@ The agent does `next_video_id`, then asks for the job again. A started video com
 
 Statuses come from the files on disk, except `failed`, which stays until a final document exists.
 
-## Skip
+## Skip a video
 
-A private video, or one without captions, is marked so the job moves past it:
+A private video, or one without captions, is marked so that the job moves past it. The agent uses [`mark_failed`](/reference/mcp-tools#mark_failed). From a shell:
 
 ```bash
 notewise job fail job-15d0fea99413 prCwfSiWuq0 --reason "Skipped for now" --json
@@ -77,16 +76,18 @@ notewise job fail job-15d0fea99413 prCwfSiWuq0 --reason "Skipped for now" --json
 
 The result shows `"status": "failed"` for that video, `"failed": 1` and `"next_action": "No videos are left to try; 1 failed."`.
 
-## Paging
+## Page through a large job
 
-`items` comes in pages of 50, and the counts cover the whole job. Pass `next_cursor` back for the next page:
+`items` comes in pages of 50, and the counts cover the whole job. Pass `next_cursor` back to get the next page:
 
 ```bash
 notewise job status job-15d0fea99413 --cursor 50 --json
 ```
 
-## Problems
+## Cases that need your decision
 
-- **`blocked`**: stop. More requests make the block last longer. The job keeps its progress.
-- **A very large playlist**: the skill has the agent state the size and ask before starting more than five videos.
-- **Lost job id**: open the same source again.
+Three situations need you rather than the agent.
+
+- **A [`blocked`](/reference/errors#blocked) error.** Stop. More requests make the block last longer. The job keeps its progress.
+- **A very large playlist.** The skill has the agent state the size and ask before it starts more than five videos.
+- **A lost job id.** Open the same source again.

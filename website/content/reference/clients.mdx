@@ -1,0 +1,77 @@
+---
+title: "Supported agents"
+description: "Where notewise setup writes the server entry and the skill for each coding agent, the status words it prints and the files it protects."
+---
+
+`notewise setup` knows where each coding agent keeps its MCP server entry and its skills. This page lists those places, the status words that `setup` prints and the rules that keep it from overwriting your own files. To run it, see [Connect your agent](/agents).
+
+## Supported agents
+
+Each agent keeps its server entry and skill in a different place. Pass the id in the second column to `--client` to choose one.
+
+| Agent              | `--client`    | Server entry                                                            | Skill folder        |
+| ------------------ | ------------- | ----------------------------------------------------------------------- | ------------------- |
+| Claude Code        | `claude-code` | `~/.claude.json`                                                        | `~/.claude/skills`  |
+| Codex              | `codex`       | `~/.codex/config.toml`                                                  | `~/.agents/skills`  |
+| Cursor             | `cursor`      | `~/.cursor/mcp.json`                                                    | `~/.agents/skills`  |
+| GitHub Copilot CLI | `copilot`     | `~/.copilot/mcp-config.json`                                            | `~/.copilot/skills` |
+| VS Code            | `vscode`      | `Code/User/mcp.json` in the app data folder                             | `~/.copilot/skills` |
+| OpenCode           | `opencode`    | `~/.config/opencode/opencode.json` or `.jsonc`                          | `~/.agents/skills`  |
+| Antigravity        | `antigravity` | `~/.gemini/config/mcp_config.json`                                      | `~/.agents/skills`  |
+| Gemini CLI         | `gemini`      | `~/.gemini/settings.json`                                               | `~/.agents/skills`  |
+| Grok               | `grok`        | `~/.grok/config.toml`                                                   | `~/.agents/skills`  |
+| Qwen Code          | `qwen`        | `~/.qwen/settings.json`                                                 | `~/.agents/skills`  |
+| Devin              | `devin`       | `devin/mcp_config.json` in the app data folder (Windows) or `~/.config` | `~/.agents/skills`  |
+| Pi                 | `pi`          | `~/.pi/agent/mcp.json`                                                  | `~/.agents/skills`  |
+| Droid              | `droid`       | `~/.factory/mcp.json`                                                   | `~/.agents/skills`  |
+| Junie              | `junie`       | `~/.junie/mcp/mcp.json`                                                 | `~/.agents/skills`  |
+| Zed                | `zed`         | Zed `settings.json`                                                     | `~/.agents/skills`  |
+| Cline              | `cline`       | `~/.cline/data/settings/cline_mcp_settings.json`                        | `~/.cline/skills`   |
+| Kiro               | `kiro`        | `~/.kiro/settings/mcp.json`                                             | `~/.kiro/skills`    |
+| Goose              | `goose`       | Goose `config.yaml`                                                     | `~/.agents/skills`  |
+| Amp                | `amp`         | `~/.config/amp/settings.json` or `.jsonc`                               | `~/.agents/skills`  |
+
+"App data folder" is `%APPDATA%` on Windows, `~/Library/Application Support` on macOS and `~/.config` on Linux. `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, `KIRO_HOME`, `CLINE_MCP_SETTINGS_PATH` and `XDG_CONFIG_HOME` are respected.
+
+- Claude Code, Codex, Copilot CLI, VS Code, Antigravity, Gemini CLI, Grok, Qwen Code, Devin and Pi: with the agent's own command, shown after `Runs:` in the preview.
+- OpenCode: its own command for 2.x configurations, otherwise by editing the file.
+- All others: by editing the file.
+
+`crush`, `warp`, `windsurf`, `kilo`, `continue`, `kimi`, `vibe` and `openhands` are recognised and reported as `skipped`: add the server by hand.
+
+"App data folder" is `%APPDATA%` on Windows, `~/Library/Application Support` on macOS and `~/.config` on Linux. `setup` respects `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, `KIRO_HOME`, `CLINE_MCP_SETTINGS_PATH` and `XDG_CONFIG_HOME`.
+
+### How each server entry is written
+
+Where an agent has its own `mcp add` command, setup runs it and says so with `Runs:` in the preview.
+
+- Claude Code, Codex, Copilot CLI, VS Code, Antigravity, Gemini CLI, Grok, Qwen Code, Devin and Pi: with the agent's own command.
+- OpenCode: its own command for 2.x configurations, otherwise by editing the file.
+- All others: by editing the file.
+
+### Recognized but not set up
+
+`crush`, `warp`, `windsurf`, `kilo`, `continue`, `kimi`, `vibe` and `openhands` are recognized and reported as `skipped`. Add the server to them [by hand](/agents#set-up-an-agent-by-hand).
+
+## Statuses
+
+Every line that `setup` prints starts with one of these statuses. The planned form comes first, the done form after the change.
+
+| Status                        | Meaning                                                         |
+| ----------------------------- | --------------------------------------------------------------- |
+| `add`, `update`, `remove`     | Planned change                                                  |
+| `added`, `updated`, `removed` | Done                                                            |
+| `unchanged`                   | Already in place                                                |
+| `kept`                        | Something setup did not write is there, so it is left alone     |
+| `manual`                      | The file cannot be edited safely. The text to paste is printed  |
+| `skipped`                     | An agent that was recognised but [cannot be set up](#recognized-but-not-set-up) |
+| `failed`                      | The change could not be made. The reason follows                |
+
+## What setup protects
+
+`setup` edits files that you own, so it follows these rules.
+
+- A server entry named `notewise` that starts something else is never changed or removed.
+- A skill folder that NoteWise did not write is never changed.
+- Before a configuration file is changed, `setup` copies it to `<name>.notewise-backup`. These files can hold tokens, so keep them private.
+- Running `setup` again is safe.

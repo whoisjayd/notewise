@@ -52,7 +52,7 @@ main() {
     package="notewise>=2"
   fi
   # shellcheck disable=SC2086 # empty means no argument at all
-  uv tool install --upgrade --compile-bytecode $force "$package" || fail "installation failed"
+  uv tool install --python 3.13 --upgrade --compile-bytecode $force "$package" || fail "installation failed"
   # Only now: a failed install must leave 1.x working.
   remove_old_binary
   uv tool update-shell >/dev/null 2>&1 || true

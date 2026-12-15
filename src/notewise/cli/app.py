@@ -1,5 +1,7 @@
 """The ``notewise`` command: the same operations for agents that have a shell."""
 
+import json
+import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -12,8 +14,9 @@ from notewise.cli.output import emit, emit_error
 from notewise.cli.setup import doctor, setup
 from notewise.cli.update import update
 from notewise.domain.errors import AppError, ErrorCode
+from notewise.domain.markdown_sections import Edit
 from notewise.domain.models import ExportFormat, NoteKind
-from notewise.services.note_service import MAX_MARKDOWN_BYTES
+from notewise.services.note_service import MAX_MARKDOWN_BYTES, Section
 
 
 if TYPE_CHECKING:
@@ -85,10 +88,25 @@ def transcript(
     video_id: VideoId,
     part: Annotated[int, typer.Option(help="Part number.")] = 1,
     language: Language = None,
+    count: Annotated[int, typer.Option(help="Parts to read in a row.")] = 1,
     as_json: Json = False,
 ) -> None:
-    """Read one part of a transcript."""
-    _run(lambda c: c.videos.get_transcript(video_id, part, language), as_json=as_json)
+    """Read one part of a transcript, or several short ones in a row."""
+    _run(
+        lambda c: c.videos.get_transcript(video_id, part, language, count),
+        as_json=as_json,
+    )
+
+
+@app.command()
+def outline(
+    video_id: VideoId,
+    cursor: Annotated[int, typer.Option(help="next_cursor of the last page.")] = 0,
+    language: Language = None,
+    as_json: Json = False,
+) -> None:
+    """List the parts with their titles, times and saved state."""
+    _run(lambda c: c.videos.get_outline(video_id, cursor, language), as_json=as_json)
 
 
 @app.command("import")
@@ -114,13 +132,67 @@ def save(
     kind: Kind = NoteKind.NOTES,
     part: Annotated[int | None, typer.Option(help="Transcript part covered.")] = None,
     overwrite: Annotated[bool, typer.Option(help="Replace other content.")] = False,
+    sections: Annotated[
+        bool,
+        typer.Option(
+            "--sections",
+            help="The file holds several parts, each after a "
+            "'<!-- notewise:part N -->' line.",
+        ),
+    ] = False,
     as_json: Json = False,
 ) -> None:
-    """Save the notes for one part, or a whole document."""
-    _run(
-        lambda c: c.notes.save_note(
-            video_id, _read_markdown(file), kind, part, overwrite
+    """Save the notes for one part, several parts, or a whole document."""
+
+    def action(container: "Container") -> "DataclassInstance":
+        if not sections:
+            return container.notes.save_note(
+                video_id, _read_markdown(file), kind, part, overwrite
+            )
+        if part is not None or kind is not NoteKind.NOTES:
+            raise AppError(
+                ErrorCode.INVALID_INPUT,
+                "--sections cannot be combined with --part or --kind.",
+                hint="Put the part numbers in the file's markers.",
+            )
+        parts = _split_sections(_read_markdown(file))
+        return container.notes.save_sections(video_id, parts, overwrite)
+
+    _run(action, as_json=as_json)
+
+
+@app.command("read")
+def read_note(
+    video_id: VideoId,
+    kind: Kind = NoteKind.NOTES,
+    section: Annotated[
+        int | None, typer.Option(help="Section to read; 0 is the whole document.")
+    ] = None,
+    cursor: Annotated[int, typer.Option(help="next_cursor of the last page.")] = 0,
+    as_json: Json = False,
+) -> None:
+    """List the headings of the saved document, or read one section."""
+    _run(lambda c: c.edits.read_note(video_id, kind, section, cursor), as_json=as_json)
+
+
+@app.command("edit")
+def edit_note(
+    video_id: VideoId,
+    file: Annotated[
+        str,
+        typer.Option(
+            "--file",
+            help='JSON file, or - for standard input: [{"op": "replace", '
+            '"section": 3, "markdown": "..."}, {"op": "replace_text", '
+            '"old": "...", "new": "..."}].',
         ),
+    ],
+    kind: Kind = NoteKind.NOTES,
+    as_json: Json = False,
+) -> None:
+    """Correct the saved document: replace, insert or delete sections, or text."""
+    _run(
+        lambda c: c.edits.edit_note(video_id, _read_edits(file), kind),
         as_json=as_json,
     )
 
@@ -213,13 +285,56 @@ def _read_markdown(source: str) -> str:
         else:
             with Path(source).open("rb") as handle:
                 data = handle.read(limit)
-        return data.decode("utf-8-sig", errors="strict").replace("\r\n", "\n")
+        # An oversized file may be cut mid-character; the service reports its size.
+        errors = "ignore" if len(data) > MAX_MARKDOWN_BYTES else "strict"
+        return data.decode("utf-8-sig", errors=errors).replace("\r\n", "\n")
     except (OSError, UnicodeDecodeError) as error:
         raise AppError(
             ErrorCode.INVALID_INPUT,
             f"Cannot read the Markdown file: {error}",
             hint="Pass a UTF-8 text file with --file.",
         ) from error
+
+
+def _read_edits(source: str) -> list[Edit]:
+    """Read the edits from a JSON file, or standard input for ``-``."""
+    try:
+        return [Edit(**item) for item in json.loads(_read_markdown(source))]
+    except (ValueError, TypeError) as error:
+        raise AppError(
+            ErrorCode.INVALID_INPUT,
+            f"The edits file is not valid: {error}",
+            hint='Pass a JSON list of {"op": ..., "section": ..., "markdown": ...}.',
+        ) from error
+
+
+_PART_MARKER = re.compile(r"[ \t]*<!--\s*notewise:part\s+(\d+)\s*-->[ \t]*")
+
+
+def _split_sections(text: str) -> list[Section]:
+    """Cut a file at its ``notewise:part N`` marker lines."""
+    sections: list[Section] = []
+    number: int | None = None
+    lines: list[str] = []
+
+    def close() -> None:
+        if number is not None:
+            sections.append(Section(number, "\n".join(lines).strip("\n")))
+        elif "".join(lines).strip():
+            raise AppError(
+                ErrorCode.INVALID_INPUT,
+                "Text comes before the first part marker.",
+                hint="Start each section with <!-- notewise:part N -->.",
+            )
+
+    for line in text.splitlines():
+        if found := _PART_MARKER.fullmatch(line):
+            close()
+            number, lines = int(found[1]), []
+        else:
+            lines.append(line)
+    close()
+    return sections
 
 
 def main() -> None:

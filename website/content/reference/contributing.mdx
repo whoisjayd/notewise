@@ -1,12 +1,13 @@
 ---
 title: "Contributing"
 description: "Set up a NoteWise development environment with uv, run the same checks as CI, preview these docs and open a pull request that is easy to review."
-keywords: ["contributing", "development", "tests", "pull request"]
 ---
 
-Contributions are welcome. This page gets a working checkout; [CONTRIBUTING.md](https://github.com/whoisjayd/notewise/blob/v2/CONTRIBUTING.md) has the rules for pull requests.
+Contributions are welcome. This page gets you a working checkout, shows how to preview these docs and describes how the code is organized. [CONTRIBUTING.md](https://github.com/whoisjayd/notewise/blob/v2/CONTRIBUTING.md) has the rules for pull requests.
 
 ## Set up
+
+Clone the repository, then install the dependencies and the git hooks. `uv run poe check` runs what CI runs.
 
 ```bash
 git clone --branch v2 https://github.com/whoisjayd/notewise
@@ -31,7 +32,7 @@ After an intended change to a tool schema, set `UPDATE_SNAPSHOTS=1` for one test
 
 ## Docs
 
-The pages are MDX files in `website/content/`. The sidebar order is in `website/src/docs/nav.ts`; old addresses are redirected in `website/src/docs/redirects.ts`.
+The pages are MDX files in `website/content/`. The sidebar order is in `website/src/docs/nav.ts`, and old addresses are redirected in `website/src/docs/redirects.ts`. To preview the site, run these commands from the `website` folder.
 
 ```bash
 cd website
@@ -44,9 +45,11 @@ bun run build
 
 ## Pull requests
 
-Open them against `v2`. The title is a single-line conventional commit such as `fix: keep part numbers after re-import`. If you used an AI tool, say so, include test output and be ready to explain the change.
+Open pull requests against `v2`. The title is a single-line conventional commit such as `fix: keep part numbers after re-import`. If you used an AI tool, say so, include test output and be ready to explain the change.
 
 ## Architecture
+
+The code is layered, and imports point inward only, from the entry points to the domain.
 
 ```text
 cli ─┐
@@ -54,7 +57,7 @@ cli ─┐
 mcp ─┘
 ```
 
-`notewise mcp` starts the MCP server from the CLI.
+The [`notewise mcp`](/reference/cli#mcp) command starts the MCP server from the CLI.
 
 | Package               | Contents                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------- |
@@ -68,12 +71,12 @@ mcp ─┘
 
 ### Fetching captions
 
-`yt-dlp` is used first. For missing captions, blocks, token demands and unknown failures, `youtube-transcript-api` is tried next. Both only read metadata and caption tracks.
+NoteWise tries `yt-dlp` first. For missing captions, blocks, token demands and unknown failures, it tries `youtube-transcript-api` next. Both only read metadata and caption tracks.
 
 ### Design choices
 
 - **No background work.** Jobs are checklists, so no call outlives a client's timeout and nothing needs recovering after a crash.
-- **One error type.** `AppError` carries the code, message, hint and retry flag to both front ends.
+- **One error type.** `AppError` carries the [error code](/reference/errors), message, hint and retry flag to both front ends.
 - **Stdout is the protocol.** In server mode, only MCP messages are written there. Logs go to stderr and a file.
 - **Stable interface.** Tool names and schemas, command options, exit codes, JSON output and file layout are public. Python internals are not.
 

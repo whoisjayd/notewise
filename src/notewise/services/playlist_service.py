@@ -85,7 +85,7 @@ class PlaylistService:
                 f"There is no item {cursor}.",
                 hint="Pass next_cursor from the previous result, or omit cursor.",
             )
-        return self._refresh(job, cursor)
+        return self._refresh(job, cursor, persist=False)
 
     def mark_failed(self, job_id: str, video_id: str, reason: str) -> JobOverview:
         """Record that a video cannot be done, so the job moves past it."""
@@ -149,8 +149,13 @@ class PlaylistService:
         source = "\n".join(map(watch_url, videos))
         return _Listing(source, f"{len(videos)} videos", videos)
 
-    def _refresh(self, job: Job, cursor: int = 0) -> JobOverview:
-        items = tuple(self._refresh_item(job.job_id, item) for item in job.items)
+    def _refresh(
+        self, job: Job, cursor: int = 0, *, persist: bool = True
+    ) -> JobOverview:
+        """Build the overview. ``persist`` off keeps it read-only, as ``get_job`` is."""
+        items = tuple(
+            self._refresh_item(job.job_id, item, persist) for item in job.items
+        )
         counts = {
             status: sum(item.status is status for item in items)
             for status in ItemStatus
@@ -172,11 +177,11 @@ class PlaylistService:
             next_cursor=end if end < len(items) else None,
         )
 
-    def _refresh_item(self, job_id: str, item: JobItem) -> JobItem:
+    def _refresh_item(self, job_id: str, item: JobItem, persist: bool) -> JobItem:
         video = self._repository.load_video(item.video_id)
         status = self._status(video, item.status)
         error = item.error if status is ItemStatus.FAILED else ""
-        if status is not item.status:
+        if persist and status is not item.status:
             self._repository.set_item_status(job_id, item.video_id, status, error)
         title = video.title if video else item.title
         return JobItem(item.video_id, title, status, error)

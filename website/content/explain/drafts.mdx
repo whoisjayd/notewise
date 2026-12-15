@@ -1,0 +1,79 @@
+---
+title: "Coverage, drafts and edits"
+description: "How NoteWise knows that every part has a section, how sections become a draft and why a document that you edited is never replaced silently."
+---
+
+NoteWise tracks three states of a note: sections that are saved, a draft that was assembled from them, and a document that you or your agent edited. This page explains the rules that move a note between those states. To act on them, see [Write notes from a video](/use/notes) and [Check and correct notes](/use/edit-notes).
+
+## Coverage
+
+Coverage means that every part of the transcript has a section. Every [`save_note`](/reference/mcp-tools#save_note) result lists the parts that still have none:
+
+```json
+{
+  "schema_version": 1,
+  "video_id": "emrHcqEvXpw",
+  "kind": "notes",
+  "part": 2,
+  "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion\\02_The Derivative of Velocity.md",
+  "missing_parts": [3, 4]
+}
+```
+
+[`finalize_note`](/reference/mcp-tools#finalize_note) refuses to build the document while that list is not empty:
+
+```json
+{
+  "schema_version": 1,
+  "error": {
+    "code": "invalid_input",
+    "message": "Parts without a section: 3, 4.",
+    "hint": "Save them with save_note (notewise save), or allow gaps (allow_gaps in MCP, --allow-gaps in the CLI).",
+    "retryable": false
+  }
+}
+```
+
+Once you have started saving parts, saving a whole document is refused in the same way, so parts can't be skipped by writing around them. Coverage proves that each part has a section, not that the section is good.
+
+### Gaps
+
+If you want an incomplete document, ask for it. The agent passes `allow_gaps`, and the result lists what is missing. A part that only repeats an earlier idea needs no padding: it can hold an HTML comment, which counts as covered. See [Parts and long videos](/explain/parts#how-reading-stays-continuous).
+
+## Drafts
+
+`finalize_note` joins the sections in order under the video title to make a draft.
+
+- A section that starts with its own heading keeps it, and its headings move down so that the highest one is level 2.
+- A section without a heading gets the part title as a heading, with a timestamp link.
+- Footnotes from all sections are renumbered, and a source that repeats is listed once.
+
+The draft ends with a hidden marker line, `<!-- notewise:draft -->`. While the marker is there, running `finalize_note` again replaces the draft.
+
+## Edited documents
+
+The `video-notes` skill has the agent read the draft with [`read_note`](/reference/mcp-tools#read_note) and reorder, merge and correct it with [`edit_note`](/reference/mcp-tools#edit_note). The first edit removes the marker, and from then on the document is protected. The section files stay as they were.
+
+```json
+{
+  "schema_version": 1,
+  "error": {
+    "code": "output_exists",
+    "message": "The final document was edited and would be replaced.",
+    "hint": "Keep it, or pass overwrite=true to rebuild it from the parts.",
+    "retryable": false
+  }
+}
+```
+
+<Warning>
+  If you edit a draft by hand, delete the `<!-- notewise:draft -->` line. A document that still has the marker counts as an untouched draft, and the next `finalize_note` replaces it.
+</Warning>
+
+## Backups
+
+Whenever a document or section is replaced, the previous version is kept beside it as `<name>.md.bak`. Only one backup is kept, and it holds the version before the last change. See [Overwrites and backups](/reference/files#overwrites-and-backups).
+
+## Checking the facts
+
+The skill asks the agent to check claims with whatever research tools it has, and to footnote sources and corrections. With none, the notes carry the footnote `These notes have not been checked against outside sources.` NoteWise itself checks nothing: this is behavior of your agent following the skill, and it can get it wrong.

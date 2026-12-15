@@ -5,35 +5,38 @@ import {
   isValidElement,
   useRef,
   type ComponentProps,
+  type CSSProperties,
   type ReactElement,
   type ReactNode,
 } from "react";
 
+import { CopyButton } from "@/components/Copyable";
 import { Tabs as TabList } from "@/components/Tabs";
 import { useCopyFeedback } from "@/lib/useCopyFeedback";
 
-const COPY_LABEL = { idle: "Copy", copied: "Copied", failed: "Copy failed" } as const;
-
 function Pre({ "data-file": file, ...props }: ComponentProps<"pre"> & { "data-file"?: string }) {
   const ref = useRef<HTMLPreElement>(null);
-  const { copy, copyState } = useCopyFeedback();
+  const button = (
+    <CopyButton text={() => ref.current?.textContent ?? ""} label={file ? file : "code"} />
+  );
   return (
-    <div className="code">
-      <div className="code-bar">
-        <span translate="no">{file}</span>
-        <button type="button" onClick={() => copy(ref.current?.textContent ?? "")}>
-          {COPY_LABEL[copyState]}
-          <span className="sr-only"> code</span>
-        </button>
-      </div>
-      <pre ref={ref} {...props} />
+    <div className="code" data-titled={file ? "" : undefined}>
+      {file && (
+        <div className="code-bar">
+          <span translate="no">{file}</span>
+          {button}
+        </div>
+      )}
+      <pre ref={ref} tabIndex={0} {...props} />
+      {!file && button}
     </div>
   );
 }
 
 /** Page links in MDX are written from the docs root; `/#x` is the home page. */
 function Anchor({ href = "", ...props }: ComponentProps<"a">) {
-  const local = href.startsWith("/") && !href.startsWith("/#") && !href.startsWith("/docs");
+  const site = /^\/(?:#|docs|install|sample|img|llms)/.test(href);
+  const local = href.startsWith("/") && !site;
   return <a href={local ? `/docs${href === "/" ? "" : href}` : href} {...props} />;
 }
 
@@ -45,7 +48,7 @@ function Table(props: ComponentProps<"table">) {
   );
 }
 
-function Heading(level: "h2" | "h3") {
+function Heading(level: "h2" | "h3" | "h4") {
   return function AnchoredHeading({ id, children }: ComponentProps<"h2">) {
     const Tag = level;
     const { copy, copyState } = useCopyFeedback();
@@ -65,7 +68,7 @@ function Heading(level: "h2" | "h3") {
   };
 }
 
-function Steps({ children }: { children: ReactNode }) {
+function Steps({ children }: { children: ReactNode; titleSize?: string }) {
   return <ol className="doc-steps">{children}</ol>;
 }
 
@@ -103,7 +106,7 @@ function AccordionGroup({ children }: { children: ReactNode }) {
   return <div className="folds">{children}</div>;
 }
 
-function Accordion({ title, children }: { title: string; children: ReactNode }) {
+function Accordion({ title, children }: { title: string; children: ReactNode; icon?: string }) {
   return (
     <details>
       <summary>{title}</summary>
@@ -112,15 +115,95 @@ function Accordion({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
+const CALLOUT_ICONS: Record<string, string> = {
+  Note: "M8 7h8M8 11h8M8 15h5M5 3h14v18H5z",
+  Info: "M12 11v6M12 7.5v.01M12 3a9 9 0 100 18 9 9 0 000-18z",
+  Tip: "M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.900c.6.5 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0012 3z",
+  Check: "M5 12.500l4.500 4.500L19 7.500",
+  Warning: "M12 4l9 16H3zM12 10v4.500M12 17.500v.01",
+};
+
 function Callout(label: string) {
   return function CalloutBox({ children }: { children: ReactNode }) {
     return (
-      <div className="callout" role="note">
-        <strong>{label}</strong>
-        <div>{children}</div>
+      <div className="callout" data-kind={label.toLowerCase()} role="note">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d={CALLOUT_ICONS[label]} />
+        </svg>
+        <div>
+          <strong className="callout-label">{label}</strong>
+          {children}
+        </div>
       </div>
     );
   };
+}
+
+/** A grid of links to pages. */
+function Cards({ children }: { children: ReactNode }) {
+  return <div className="cards">{children}</div>;
+}
+
+function Card({ title, href, children }: { title: string; href: string; children: ReactNode }) {
+  return (
+    <a className="card" href={href.startsWith("/") ? `/docs${href}` : href}>
+      <strong>{title}</strong>
+      <span>{children}</span>
+    </a>
+  );
+}
+
+/** A short label, such as the version that added a feature. */
+function Badge({ tone, children }: { tone?: "accent"; children: ReactNode }) {
+  return (
+    <span className="badge" data-tone={tone}>
+      {children}
+    </span>
+  );
+}
+
+/** What a tool touches, as chips under its heading. */
+function Meta({ items }: { items: string[] }) {
+  const tone = (item: string) =>
+    item.includes("YouTube") ? "network" : item.includes("Replaces") ? "writes" : "quiet";
+  return (
+    <ul className="meta" aria-label="What it touches">
+      {items.map((item) => (
+        <li key={item} data-tone={tone(item)}>
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Puts two or three blocks side by side, stacked on a narrow screen. */
+function Columns({ cols = 2, children }: { cols?: 2 | 3; children: ReactNode }) {
+  return (
+    <div className="columns" style={{ "--columns": cols } as CSSProperties}>
+      {children}
+    </div>
+  );
+}
+
+/** A labelled list of ParamFields, such as a tool's arguments. */
+function Params({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="params" role="group" aria-label={label}>
+      <p className="params-label">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+/** What a tool or command returns, as a labelled paragraph. */
+function Returns({ children }: { children: ReactNode }) {
+  return (
+    <div className="returns">
+      <p className="params-label">Returns</p>
+      <div>{children}</div>
+    </div>
+  );
 }
 
 function ParamField({
@@ -138,17 +221,17 @@ function ParamField({
 }) {
   return (
     <div className="param" id={path}>
-      <p>
+      <p className="param-head">
         <code translate="no">{path}</code>
-        {type && <span>{type}</span>}
-        {required && <span>required</span>}
+        {type && <span className="param-type">{type}</span>}
+        {required && <span className="param-required">required</span>}
         {fallback !== undefined && (
-          <span>
+          <span className="param-default">
             default <code translate="no">{fallback}</code>
           </span>
         )}
       </p>
-      {children}
+      {children && <div className="param-body">{children}</div>}
     </div>
   );
 }
@@ -161,16 +244,23 @@ function Tree({ children }: { children: ReactNode }) {
   );
 }
 
-Tree.Folder = function Folder({ name, children }: { name: string; children?: ReactNode }) {
+Tree.Folder = function Folder({
+  name,
+  children,
+}: {
+  name: string;
+  children?: ReactNode;
+  defaultOpen?: boolean;
+}) {
   return (
-    <li>
+    <li data-folder="">
       {name}/<ul>{children}</ul>
     </li>
   );
 };
 
-Tree.File = function File({ name }: { name: string }) {
-  return <li>{name}</li>;
+Tree.File = function File({ name, highlight }: { name: string; highlight?: boolean }) {
+  return <li data-highlight={highlight ? "" : undefined}>{name}</li>;
 };
 
 function Frame({ caption, children }: { caption?: string; children: ReactNode }) {
@@ -182,17 +272,20 @@ function Frame({ caption, children }: { caption?: string; children: ReactNode })
   );
 }
 
-function Prompt({ description, children }: { description: string; children: ReactNode }) {
+function Prompt({
+  description,
+  children,
+}: {
+  description: string;
+  children: ReactNode;
+  actions?: string[];
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const { copy, copyState } = useCopyFeedback();
   return (
-    <div className="code">
+    <div className="code prompt-block" data-titled="">
       <div className="code-bar">
         <span>{description}</span>
-        <button type="button" onClick={() => copy(ref.current?.textContent?.trim() ?? "")}>
-          {COPY_LABEL[copyState]}
-          <span className="sr-only"> prompt</span>
-        </button>
+        <CopyButton text={() => ref.current?.textContent?.trim() ?? ""} label="prompt" />
       </div>
       <div className="prompt" ref={ref}>
         {children}
@@ -207,6 +300,7 @@ export const mdxComponents = {
   table: Table,
   h2: Heading("h2"),
   h3: Heading("h3"),
+  h4: Heading("h4"),
   Steps,
   Step,
   Tabs,
@@ -215,6 +309,16 @@ export const mdxComponents = {
   Accordion,
   Warning: Callout("Warning"),
   Note: Callout("Note"),
+  Tip: Callout("Tip"),
+  Info: Callout("Info"),
+  Check: Callout("Check"),
+  Badge,
+  Columns,
+  Meta,
+  Cards,
+  Card,
+  Params,
+  Returns,
   ParamField,
   Tree,
   Frame,

@@ -1,0 +1,44 @@
+---
+title: "How NoteWise works"
+description: "Why NoteWise leaves the writing to your agent, what it does and never does, and how parts, saved progress and checks fit together."
+---
+
+NoteWise does the parts of making notes that a coding agent does badly, and leaves the writing to the agent. This page explains that split, so that the behavior you meet in the tools makes sense.
+
+## The problem
+
+A coding agent can write good notes, but on its own it fails in four ways.
+
+- It can't reliably fetch captions, because YouTube blocks most automated requests.
+- On a long video it drifts: later sections are shorter and vaguer than the first.
+- It saves nothing, so a stopped session starts over.
+- It can't show that it covered the whole video.
+
+## The split of work
+
+NoteWise takes the mechanical work and the agent keeps the judgment. The table shows who does what.
+
+| Your agent                                      | NoteWise                                                         |
+| ----------------------------------------------- | ---------------------------------------------------------------- |
+| Reads the transcript and writes the notes       | Fetches and caches the transcript                                |
+| Chooses wording, structure and examples         | Cuts it into parts and keeps the numbering stable                |
+| Checks claims with its own research tools       | Saves each section and tracks which parts have one               |
+| Decides when the notes are good                 | Refuses to finalize with gaps, and exports HTML, PDF and DOCX    |
+
+<Info>
+  NoteWise has no model of its own and needs no API key. Everything on this page follows from that choice, and it is why your notes follow the model, language and style that you already use.
+</Info>
+
+## Parts
+
+A part is a piece of the transcript that is small enough to write well in one go. The agent has a small job for each part: read this text, write this section, save it. That is what keeps part 40 as good as part 1. [Parts and long videos](/explain/parts) describes how the cuts are chosen.
+
+## Saved progress
+
+Every section is a file, and the video's folder also holds a record of which video it belongs to. A stopped session resumes by asking which parts are missing, not by guessing. [Files and storage](/reference/files) describes the layout.
+
+## Checks
+
+NoteWise checks structure, not truth. It checks that every part has a section, that each chapter follows the template and that a document you edited is not silently replaced. [Coverage, drafts and edits](/explain/drafts) describes these checks.
+
+It can't tell whether a statement is correct. The `video-notes` skill asks the agent to check claims with its own research tools and to footnote sources and corrections, and that is the agent's behavior, so it can get it wrong. Read your notes before you rely on them.

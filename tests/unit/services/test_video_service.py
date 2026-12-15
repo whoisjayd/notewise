@@ -168,3 +168,71 @@ def test_import_rejects_bad_input(service, parsed, arguments):
         service.import_transcript(**arguments)
 
     assert error.value.code is ErrorCode.INVALID_INPUT
+
+
+@pytest.fixture
+def cached_service(cached, repository, notes):
+    return VideoService(None, repository, notes, Reader())
+
+
+def test_transcript_count_joins_short_parts(cached_service):
+    page = cached_service.get_transcript(VIDEO_ID, 1, count=2)
+
+    assert (page.part, page.last_part, page.next_part) == (1, 2, None)
+    assert "--- part 2: End [1:15] ---" in page.text
+    assert page.text.endswith("bye") or "bye" in page.text
+
+
+def test_transcript_count_stops_before_the_size_limit(cached_service, monkeypatch):
+    monkeypatch.setattr(video_service, "MAX_READ_BYTES", 5)
+
+    page = cached_service.get_transcript(VIDEO_ID, 1, count=2)
+
+    assert (page.last_part, page.next_part) == (1, 2)
+
+
+def test_transcript_count_must_be_positive(cached_service):
+    with pytest.raises(AppError) as error:
+        cached_service.get_transcript(VIDEO_ID, 1, count=0)
+
+    assert error.value.code is ErrorCode.INVALID_INPUT
+
+
+def test_outline_lists_parts_with_saved_state(cached_service, notes):
+    notes.parts[VIDEO_ID] = {2: "done"}
+
+    outline = cached_service.get_outline(VIDEO_ID)
+
+    assert outline.total_parts == 2
+    assert outline.saved_count == 1
+    assert [(item.part, item.title, item.saved) for item in outline.items] == [
+        (1, "Start", False),
+        (2, "End", True),
+    ]
+    assert outline.next_cursor is None
+
+
+def test_outline_pages(cached_service, monkeypatch):
+    monkeypatch.setattr(video_service, "OUTLINE_ITEMS_PER_PAGE", 1)
+
+    first = cached_service.get_outline(VIDEO_ID)
+    second = cached_service.get_outline(VIDEO_ID, first.next_cursor)
+
+    assert [item.part for item in first.items] == [1]
+    assert [item.part for item in second.items] == [2]
+    assert second.next_cursor is None
+
+
+def test_outline_rejects_a_cursor_past_the_end(cached_service):
+    with pytest.raises(AppError) as error:
+        cached_service.get_outline(VIDEO_ID, 5)
+
+    assert error.value.code is ErrorCode.INVALID_INPUT
+
+
+def test_transcript_page_shows_its_neighbours(cached_service):
+    first = cached_service.get_transcript(VIDEO_ID, 1)
+    second = cached_service.get_transcript(VIDEO_ID, 2)
+
+    assert (first.previous_ending, first.next_beginning) == ("", "[1:15] bye")
+    assert (second.previous_ending, second.next_beginning) == ("[0:00] hello en", "")

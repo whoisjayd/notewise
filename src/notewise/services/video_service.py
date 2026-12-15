@@ -27,12 +27,23 @@ from notewise.domain.models import (
     VideoInfo,
 )
 from notewise.domain.subtitle_parsing import parse_subtitles
-from notewise.domain.transcript_chunking import build_parts
+from notewise.domain.transcript_chunking import (
+    MAX_PART_BYTES,
+    build_parts,
+    format_timestamp,
+)
 from notewise.domain.youtube_urls import parse_reference, watch_url
 
 
 # Imported files do not declare a language; "und" is the BCP 47 code for that.
 IMPORTED_LANGUAGE = "und"
+# One page of the outline; about 100 bytes an item keeps it far below client limits.
+OUTLINE_ITEMS_PER_PAGE = 50
+# How much of the neighbouring parts a page shows.
+_EDGE_LINES = 2
+_EDGE_CHARS = 300
+# A read of several parts stays under the size of a single part.
+MAX_READ_BYTES = MAX_PART_BYTES
 
 
 @dataclass(frozen=True)  # no slots: the MCP SDK needs the defaults
@@ -64,6 +75,33 @@ class TranscriptPage:
     total_parts: int
     next_part: int | None
     url: str
+    last_part: int = 0
+    # The lines either side of this page, so a section can join its neighbours.
+    previous_ending: str = ""
+    next_beginning: str = ""
+
+
+@dataclass(frozen=True)  # no slots: the MCP SDK needs the defaults
+class OutlineItem:
+    """One part in the outline of a transcript."""
+
+    part: int
+    title: str
+    start: float
+    end: float
+    characters: int
+    saved: bool
+
+
+@dataclass(frozen=True)  # no slots: the MCP SDK needs the defaults
+class TranscriptOutline:
+    """A page of the part list, for planning notes on a long video."""
+
+    video_id: str
+    total_parts: int
+    saved_count: int
+    items: tuple[OutlineItem, ...]
+    next_cursor: int | None
 
 
 def require_video(repository: Repository, video_id: str) -> VideoInfo:
@@ -76,6 +114,16 @@ def require_video(repository: Repository, video_id: str) -> VideoInfo:
             hint="Call get_video first, or import_transcript for a transcript file.",
         )
     return video
+
+
+def require_part(part: int, total: int) -> None:
+    """Raise ``AppError`` unless ``part`` is one of ``total`` parts."""
+    if not 1 <= part <= total:
+        raise AppError(
+            ErrorCode.INVALID_INPUT,
+            f"There is no part {part}.",
+            hint=f"Pass a part from 1 to {total}.",
+        )
 
 
 def current_parts(repository: Repository, video: VideoInfo) -> tuple[Part, ...]:
@@ -144,10 +192,22 @@ class VideoService:
         video_id: str,
         part: int = 1,
         language: str | None = None,
+        count: int = 1,
         *,
         checkpoint: Checkpoint = no_checkpoint,
     ) -> TranscriptPage:
-        """Return one part of the transcript."""
+        """Return one part of the transcript, or several short ones in a row.
+
+        With ``count`` above 1, the following parts are appended while the text
+        stays within one part's size, each under a ``--- part N`` line. The page
+        then covers ``part`` to ``last_part``.
+        """
+        if count < 1:
+            raise AppError(
+                ErrorCode.INVALID_INPUT,
+                "The count must be at least 1.",
+                hint="Omit count to read one part.",
+            )
         video = require_video(self._repository, video_id)
         transcript = self._select_transcript(video, language, checkpoint)
         parts = _parts_of(video, transcript)
@@ -157,24 +217,69 @@ class VideoService:
                 f"The transcript of {video_id} is empty.",
                 hint="Import a transcript with import_transcript.",
             )
-        if not 1 <= part <= len(parts):
-            raise AppError(
-                ErrorCode.INVALID_INPUT,
-                f"There is no part {part}.",
-                hint=f"Pass a part from 1 to {len(parts)}.",
-            )
+        require_part(part, len(parts))
         chosen = parts[part - 1]
+        last, text = part, chosen.text
+        for follower in parts[part : part + count - 1]:
+            extra = f"\n\n{_part_marker(follower)}\n{follower.text}"
+            if len((text + extra).encode()) > MAX_READ_BYTES:
+                break
+            last, text = follower.index, text + extra
         return TranscriptPage(
             video_id=video_id,
             language=transcript.language,
             part=chosen.index,
             title=chosen.title,
             start=chosen.start,
-            end=chosen.end,
-            text=chosen.text,
+            end=parts[last - 1].end,
+            text=text,
             total_parts=len(parts),
-            next_part=part + 1 if part < len(parts) else None,
+            next_part=last + 1 if last < len(parts) else None,
             url=timestamp_url(video, chosen),
+            last_part=last,
+            previous_ending=_edge(parts[part - 2].text, tail=True) if part > 1 else "",
+            next_beginning=(
+                _edge(parts[last].text, tail=False) if last < len(parts) else ""
+            ),
+        )
+
+    def get_outline(
+        self, video_id: str, cursor: int = 0, language: str | None = None
+    ) -> TranscriptOutline:
+        """List the parts with their titles and times, so notes can be planned.
+
+        Args:
+            video_id: A video from ``get_video`` or ``import_transcript``.
+            cursor: Index of the first item to return (0-based).
+            language: Caption language, as for ``get_transcript``.
+        """
+        video = require_video(self._repository, video_id)
+        transcript = self._select_transcript(video, language, no_checkpoint)
+        parts = _parts_of(video, transcript)
+        if not 0 <= cursor < max(len(parts), 1):
+            raise AppError(
+                ErrorCode.INVALID_INPUT,
+                f"There is no item {cursor}.",
+                hint="Pass next_cursor from the previous page, or omit cursor.",
+            )
+        saved = self._notes.read_parts(video)
+        end = cursor + OUTLINE_ITEMS_PER_PAGE
+        return TranscriptOutline(
+            video_id=video_id,
+            total_parts=len(parts),
+            saved_count=sum(part.index in saved for part in parts),
+            items=tuple(
+                OutlineItem(
+                    part.index,
+                    part.title,
+                    part.start,
+                    part.end,
+                    len(part.text),
+                    part.index in saved,
+                )
+                for part in parts[cursor:end]
+            ),
+            next_cursor=end if end < len(parts) else None,
         )
 
     def import_transcript(
@@ -282,6 +387,17 @@ class VideoService:
                 sorted(part.index for part in parts if part.index in saved)
             ),
         )
+
+
+def _edge(text: str, *, tail: bool) -> str:
+    """Return the last two lines of ``text``, or its first line, kept short."""
+    lines = text.splitlines()
+    chosen = "\n".join(lines[-_EDGE_LINES:] if tail else lines[:1])
+    return chosen[-_EDGE_CHARS:] if tail else chosen[:_EDGE_CHARS]
+
+
+def _part_marker(part: Part) -> str:
+    return f"--- part {part.index}: {part.title} [{format_timestamp(part.start)}] ---"
 
 
 def _valid_unicode(value: str) -> str:

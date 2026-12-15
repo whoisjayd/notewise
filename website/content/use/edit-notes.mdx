@@ -1,0 +1,73 @@
+---
+title: "Check and correct notes"
+description: "List a note's headings, read one section and fix it with read_note and edit_note, without sending the whole document again."
+---
+
+[`read_note`](/reference/mcp-tools#read_note) and [`edit_note`](/reference/mcp-tools#edit_note) let your agent check a finished note one section at a time and correct it in place, so a long chapter never has to be sent again as one block. This guide shows how to use them from an agent and from the command line.
+
+## Before you start
+
+These tools work on the saved document, so [`finalize_note`](/reference/mcp-tools#finalize_note) must have run. To work on a quiz instead of the notes, pass `kind` as `quiz`.
+
+## List the headings
+
+Start with the outline of the note. Each heading has a section number, its level, its title and its size in characters.
+
+<Tabs>
+  <Tab title="Ask your agent">
+    ```text
+    List the headings of the note for <video URL>.
+    ```
+  </Tab>
+  <Tab title="Command line">
+    ```bash
+    notewise read VIDEO_ID --json
+    ```
+  </Tab>
+</Tabs>
+
+Section 0 is the whole document, and a section includes its subsections. Headings inside code blocks are not counted. A page lists 100 headings; pass `next_cursor` back as `cursor` for the next page. See [`notewise read`](/reference/cli#read).
+
+## Read one section
+
+Pass a section number to read that section. Its text comes back in `text`.
+
+```bash
+notewise read VIDEO_ID --section 3
+```
+
+## Change the note
+
+`edit_note` takes a list of changes and applies them together. Each change has an `op`:
+
+| Operation      | Needs                 | Effect                                                    |
+| -------------- | --------------------- | --------------------------------------------------------- |
+| `replace`      | `section`, `markdown` | Swaps the section and its subsections, heading included   |
+| `insert_after` | `section`, `markdown` | Adds new text after the section and its subsections       |
+| `delete`       | `section`             | Removes the section and its subsections                   |
+| `replace_text` | `old`, `new`          | Changes the one place where `old` occurs                  |
+
+From the command line, put the changes in a JSON file and pass it to [`notewise edit`](/reference/cli#edit). Use `--file -` to read the changes from standard input instead.
+
+```json edits.json
+[
+  { "op": "replace", "section": 3, "markdown": "## Chain rule\n\nThe corrected text." },
+  { "op": "replace_text", "old": "teh derivative", "new": "the derivative" }
+]
+```
+
+```bash
+notewise edit VIDEO_ID --file edits.json
+```
+
+## What to expect
+
+Every edit follows the same rules. The full list, including overlapping edits and the one-match rule of `replace_text`, is in the [`edit_note` reference](/reference/mcp-tools#edit_note).
+
+- **All or nothing.** If any change fails, the note stays as it was. Your last version is kept as `<name>.md.bak`.
+- **Stable numbers.** Section numbers are those of your last `read_note`, and they stay valid for the whole batch.
+- **Template kept.** The result must still follow the chapter template, or the call returns [`invalid_input`](/reference/errors#invalid_input) and says what is missing.
+
+<Warning>
+  An edited document stops being a draft. After the first edit, `finalize_note` refuses to replace it unless you pass `overwrite`. See [Coverage, drafts and edits](/explain/drafts#edited-documents).
+</Warning>

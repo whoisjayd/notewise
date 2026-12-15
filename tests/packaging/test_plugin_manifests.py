@@ -17,9 +17,12 @@ NAME = PROJECT["project"]["name"]
 TOOLS = {
     "get_video",
     "get_transcript",
+    "get_outline",
     "import_transcript",
     "save_note",
     "finalize_note",
+    "read_note",
+    "edit_note",
     "export_note",
     "open_job",
     "get_job",

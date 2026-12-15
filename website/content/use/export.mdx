@@ -1,11 +1,13 @@
 ---
-title: "Export"
-description: "Export NoteWise notes and quizzes to a self-contained HTML page, a PDF printed by your own browser, or a Word document, and handle the fallbacks."
+title: "Export to HTML, PDF and DOCX"
+description: "Turn saved notes or a quiz into a self-contained HTML page, a PDF printed by your own browser or a Word document, and handle the PDF fallback."
 ---
 
-Export turns saved notes or a quiz into HTML, PDF or DOCX beside the Markdown.
+Export writes HTML, PDF or DOCX files beside the Markdown, from saved notes or a saved quiz. This guide shows how to ask for each format, what each contains and what happens when no browser is available for the PDF.
 
-## Setup
+## Export a document
+
+Ask your agent for the formats you want, or run [`notewise export`](/reference/cli#export). The agent calls [`export_note`](/reference/mcp-tools#export_note). A document must be saved first: finalize the notes, or save the quiz.
 
 <Tabs>
   <Tab title="Ask your agent">
@@ -21,26 +23,32 @@ Export turns saved notes or a quiz into HTML, PDF or DOCX beside the Markdown.
   </Tab>
 </Tabs>
 
-```json
-{
-  "schema_version": 1,
-  "video_id": "emrHcqEvXpw",
-  "kind": "notes",
-  "exports": [
-    { "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion.html", "fmt": "html", "warnings": [] },
-    { "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion.pdf", "fmt": "pdf", "warnings": [] },
-    { "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion.docx", "fmt": "docx", "warnings": [] }
-  ]
-}
-```
+Exports are written beside the Markdown and replace earlier exports without asking.
 
-A document must be saved first: finalize the notes, or save the quiz. Exports are written beside the Markdown and replace earlier exports without asking.
+<Accordion title="Example result">
+  ```json
+  {
+    "schema_version": 1,
+    "video_id": "emrHcqEvXpw",
+    "kind": "notes",
+    "exports": [
+      { "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion.html", "fmt": "html", "warnings": [] },
+      { "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion.pdf", "fmt": "pdf", "warnings": [] },
+      { "path": "D:\\nwdemo\\out\\9.1 Uniform Circular Motion.docx", "fmt": "docx", "warnings": [] }
+    ]
+  }
+  ```
+</Accordion>
 
-| Format | What you get                                                                                                                                            |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `html` | One file with highlighted code, math, footnotes, a dark mode and a contents list when there are three or more headings. No scripts, no remote resources |
-| `pdf`  | The HTML page printed by your browser, with page numbers                                                                                                |
-| `docx` | A Word document                                                                                                                                         |
+## Choose a format
+
+Each format suits a different use. Links to web pages are kept in all of them. Relative links are dropped, and images become links.
+
+| Format | What you get                                                                                                                                                      |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `html` | One file with highlighted code, math, diagrams, footnotes, a dark mode and a contents list when there are three or more headings. No scripts, no remote resources |
+| `pdf`  | The HTML page printed by your browser, with page numbers                                                                                                          |
+| `docx` | A Word document. Diagrams stay as Mermaid code                                                                                                                    |
 
 <Frame caption="The HTML export of the example notes">
   <img
@@ -55,19 +63,11 @@ A document must be saved first: finalize the notes, or save the quiz. Exports ar
   />
 </Frame>
 
-Links to web pages are kept. Relative links are dropped, and images become links.
+## Export a PDF
 
-| Field      | Required | Description                 |
-| ---------- | -------- | --------------------------- |
-| `video_id` | Yes      | The video                   |
-| `formats`  | Yes      | `html`, `pdf`, `docx`       |
-| `kind`     | No       | `notes` (default) or `quiz` |
+PDF export runs Edge, Chrome or Chromium headless, with network access blocked. Set [`NOTEWISE_BROWSER`](/reference/configuration#NOTEWISE_BROWSER) to a name or a path to choose one.
 
-## PDF
-
-PDF export runs Edge, Chrome or Chromium headless with network access blocked. Set `NOTEWISE_BROWSER` to a name or path to choose one.
-
-If no browser is found or printing fails, you get the HTML file and a warning. `fmt` says what was really written:
+If no browser is found or printing fails, you get the HTML file and a warning. The `fmt` field says what was really written:
 
 ```json
 {
@@ -86,7 +86,23 @@ If no browser is found or printing fails, you get the HTML file and a warning. `
 }
 ```
 
-## Problems
+## Export Anki cards
 
-- `not_found`: there is no saved document to export yet.
-- `export_failed`: a file could not be written. Close it if it is open, then retry.
+A quiz exports as `anki`: a tab-separated text file named `<title>_quiz.anki.txt`. In Anki, choose File, then Import, and pick the file. Each question becomes one Basic card. The front has the question and its four options, the back has the correct option and the explanation, and the topic heading becomes a tag. Exporting `anki` for notes fails with `invalid_input`, because only a quiz has questions.
+
+```bash
+notewise export emrHcqEvXpw --kind quiz --format anki --json
+```
+
+## Export diagrams
+
+A ` ```mermaid ` block in the notes is drawn at export. NoteWise opens the diagrams in the same browser that prints the PDF, with network access blocked, and embeds each one in the HTML or PDF as an image. The image cannot run scripts or load anything.
+
+A diagram that cannot be drawn stays as a code block, and the result carries a warning. That happens when no browser is found, or when a diagram has an error in it. DOCX always keeps the code and says so in a warning.
+
+## Handle problems
+
+Two errors can stop an export.
+
+- [`not_found`](/reference/errors#not_found): there is no saved document to export yet.
+- [`export_failed`](/reference/errors#export_failed): a file could not be written. Close it if it is open in another program, then retry.

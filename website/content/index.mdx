@@ -1,51 +1,68 @@
 ---
 title: "Introduction"
-description: "NoteWise is an MCP server, skill and CLI that fetches video transcripts so your coding agent can write study notes. Install it and connect an agent."
+description: "NoteWise hands a video's transcript to your coding agent in parts, saves what the agent writes and exports the finished notes, with no API key."
 ---
 
-NoteWise is an MCP server, an agent skill and a command line tool that lets your coding agent write study notes from a YouTube video, a playlist or a transcript, with no API key.
+NoteWise is an MCP server, an Agent Skill and a command line tool. It fetches the captions of a YouTube video, or reads a transcript you supply, and gives them to your coding agent one part at a time. Your agent writes the notes. NoteWise saves each section, checks that none is missing and exports the result.
 
-## Install
+## What NoteWise does
 
-```bash
-uv tool install --compile-bytecode notewise
-notewise setup
-```
+NoteWise does the work that a coding agent does badly on its own and leaves the writing to the agent. It never calls a language model, so it needs no API key, and the notes come out in the model, language and style you already use.
 
-Start a new agent session, then ask:
+- It fetches and caches captions, or imports an `.srt`, `.vtt` or `.txt` file.
+- It cuts the transcript into [parts](/explain/parts) that fit in one tool call.
+- It saves one section for each part and refuses to [assemble the document](/explain/drafts) while a part has none.
+- It exports HTML, PDF and DOCX.
 
-<Prompt
-  description="Make notes from a four minute MIT OpenCourseWare video"
-  actions={["copy", "cursor"]}
->
-  Use NoteWise to make study notes from https://www.youtube.com/watch?v=emrHcqEvXpw
-</Prompt>
-
-The notes are written to `~/NoteWise`, or to `notes/` in your project with Claude Code.
+[How NoteWise works](/explain/how-it-works) explains why the work is split this way.
 
 ## Requirements
 
-- [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs Python 3.11 or newer if you have none
-- A coding agent: see [Agents](/agents)
-- Edge, Chrome or Chromium, only for [PDF export](/use/export#pdf)
+NoteWise runs on macOS, Linux and Windows. You need three things before you install it.
 
-Check the installation and the machine:
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), and Python 3.11 or newer. The install command below has uv fetch Python 3.13 if you have none.
+- A coding agent that supports MCP or runs shell commands. [Supported agents](/reference/clients) lists the ones that `notewise setup` configures.
+- Microsoft Edge, Google Chrome or Chromium, only if you want [PDF export](/use/export#export-a-pdf).
+
+## Install
+
+One command installs NoteWise, and `notewise setup` connects it to your agents. The [install page](/install) also has scripts for macOS, Linux and Windows.
+
+```bash
+uv tool install --python 3.13 --compile-bytecode notewise
+notewise setup
+```
+
+[`notewise setup`](/reference/cli#setup) lists every change it will make to your agents' configuration and asks first. To preview, choose agents or configure one by hand, see [Connect your agent](/agents).
+
+Check the installation:
 
 ```bash
 notewise --version
 notewise doctor
 ```
 
-```text
-version: 2.0.0
-```
+[`notewise doctor`](/reference/cli#doctor) prints one `ok`, `warn` or `fail` line for each check and changes nothing. If the shell cannot find `notewise`, run `uv tool update-shell` and open a new terminal.
 
-`doctor` prints one `ok`, `warn` or `fail` line per check. If `notewise` is not found, run `uv tool update-shell` and open a new terminal.
+## Make notes
 
-## Connect
+Start a new agent session so that it loads the tools and the `video-notes` skill, then ask for notes. This prompt uses a four-minute lecture from MIT OpenCourseWare.
 
-`notewise setup` adds the MCP server and the `video-notes` skill to every agent it finds. It lists each change and asks first. See [Agents](/agents) to preview, choose agents or configure one by hand.
+<Prompt description="Make notes from a four-minute video">
+  Use NoteWise to make study notes from https://www.youtube.com/watch?v=emrHcqEvXpw
+</Prompt>
 
-## Customize
+The agent names the file it wrote. Notes go to `~/NoteWise`, or to `notes/` in your project when you use Claude Code. [Files and storage](/reference/files#output-folder) describes the rule, and [Configuration](/reference/configuration) lets you change the folder.
 
-Output folder, cookie file, proxy and PDF browser are set in [Configuration](/reference/configuration). To change the language of the notes, just ask, for example `Write the notes in Spanish`.
+## Find your way around
+
+The documentation follows four kinds of page, so you can pick the one that fits what you are doing.
+
+| Section                         | Use it to                                                              |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| [Start](/learn/first-notes)     | Learn by doing: install, connect an agent, make and export a note      |
+| Guides                          | Finish one task, such as a [long video](/use/long-videos) or a [playlist](/use/playlists) |
+| [Concepts](/explain/how-it-works) | Understand why parts, coverage and drafts work the way they do       |
+| [Reference](/reference/cli)     | Look up a command, tool, setting, file or error code                   |
+
+If something fails, start with [Troubleshooting](/troubleshooting). Coming from NoteWise 1.x? Read [Migrate from 1.x](/migrate).

@@ -7,6 +7,7 @@ import sys
 import tempfile
 from collections.abc import Iterator
 from pathlib import Path
+from typing import IO
 
 from notewise.domain.errors import AppError, ErrorCode
 
@@ -31,7 +32,7 @@ _WINDOWS_PATHS = (
 )
 _MAC_APPS = ("Microsoft Edge", "Google Chrome", "Chromium")
 # The page is already inert (CSP, no remote references); these are a second barrier.
-_FLAGS = (
+BROWSER_FLAGS = (
     "--headless=new",
     "--disable-gpu",
     "--no-first-run",
@@ -80,10 +81,10 @@ def print_to_pdf(html: str, browser: str) -> bytes:
         source = workspace / "document.html"
         target = workspace / "document.pdf"
         source.write_bytes(html.encode())
-        _run(
+        run_browser(
             [
                 browser,
-                *_FLAGS,
+                *BROWSER_FLAGS,
                 f"--user-data-dir={workspace / 'profile'}",
                 f"--print-to-pdf={target}",
                 source.as_uri(),
@@ -91,28 +92,32 @@ def print_to_pdf(html: str, browser: str) -> bytes:
         )
         data = target.read_bytes() if target.is_file() else b""
     if not data.startswith(b"%PDF"):
-        raise _failed("the browser produced no PDF")
+        raise failed("the browser produced no PDF")
     return data
 
 
-def _run(command: list[str]) -> None:
+def run_browser(
+    command: list[str], *, stdout: IO[bytes] | int = subprocess.DEVNULL
+) -> None:
+    """Run ``command`` with a time limit; ``stdout`` may be a file to capture into."""
     try:
-        # No pipes: a surviving child process could otherwise block past the timeout.
+        # No pipes (capture into a file): a surviving child could block past the timeout.
         completed = subprocess.run(  # noqa: S603 - argument list, no shell
             command,
             stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
+            stdout=stdout,
             stderr=subprocess.DEVNULL,
             timeout=_TIMEOUT_SECONDS,
             check=False,
         )
     except subprocess.TimeoutExpired as error:
-        raise _failed(f"the browser took over {_TIMEOUT_SECONDS} seconds") from error
+        raise failed(f"the browser took over {_TIMEOUT_SECONDS} seconds") from error
     except OSError as error:
-        raise _failed(f"the browser could not start ({error.strerror})") from error
+        raise failed(f"the browser could not start ({error.strerror})") from error
     if completed.returncode != 0:
-        raise _failed(f"the browser exited with code {completed.returncode}")
+        raise failed(f"the browser exited with code {completed.returncode}")
 
 
-def _failed(reason: str) -> AppError:
+def failed(reason: str) -> AppError:
+    """The error for a browser step that did not work."""
     return AppError(ErrorCode.EXPORT_FAILED, reason)

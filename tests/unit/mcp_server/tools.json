@@ -166,6 +166,12 @@
           "default": null,
           "description": "Caption language code. Omit for the spoken language.",
           "title": "Language"
+        },
+        "count": {
+          "default": 1,
+          "description": "Parts to read in a row. Short parts are joined; last_part says how far it got.",
+          "title": "Count",
+          "type": "integer"
         }
       },
       "required": [
@@ -221,6 +227,21 @@
         "url": {
           "title": "Url",
           "type": "string"
+        },
+        "last_part": {
+          "default": 0,
+          "title": "Last Part",
+          "type": "integer"
+        },
+        "previous_ending": {
+          "default": "",
+          "title": "Previous Ending",
+          "type": "string"
+        },
+        "next_beginning": {
+          "default": "",
+          "title": "Next Beginning",
+          "type": "string"
         }
       },
       "required": [
@@ -236,6 +257,133 @@
         "url"
       ],
       "title": "TranscriptPage",
+      "type": "object"
+    }
+  },
+  {
+    "name": "get_outline",
+    "description": "List every part with its title, time and saved state, to plan the notes.",
+    "annotations": {
+      "read_only_hint": false,
+      "destructive_hint": false,
+      "idempotent_hint": true,
+      "open_world_hint": true
+    },
+    "input": {
+      "type": "object",
+      "properties": {
+        "video_id": {
+          "description": "The video_id returned by get_video.",
+          "title": "Video Id",
+          "type": "string"
+        },
+        "cursor": {
+          "default": 0,
+          "description": "next_cursor from the previous page.",
+          "title": "Cursor",
+          "type": "integer"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Caption language code. Omit for the spoken language.",
+          "title": "Language"
+        }
+      },
+      "required": [
+        "video_id"
+      ],
+      "title": "get_outlineArguments"
+    },
+    "output": {
+      "$defs": {
+        "OutlineItem": {
+          "description": "One part in the outline of a transcript.",
+          "properties": {
+            "part": {
+              "title": "Part",
+              "type": "integer"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "start": {
+              "title": "Start",
+              "type": "number"
+            },
+            "end": {
+              "title": "End",
+              "type": "number"
+            },
+            "characters": {
+              "title": "Characters",
+              "type": "integer"
+            },
+            "saved": {
+              "title": "Saved",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "part",
+            "title",
+            "start",
+            "end",
+            "characters",
+            "saved"
+          ],
+          "title": "OutlineItem",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "video_id": {
+          "title": "Video Id",
+          "type": "string"
+        },
+        "total_parts": {
+          "title": "Total Parts",
+          "type": "integer"
+        },
+        "saved_count": {
+          "title": "Saved Count",
+          "type": "integer"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/OutlineItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        }
+      },
+      "required": [
+        "video_id",
+        "total_parts",
+        "saved_count",
+        "items",
+        "next_cursor"
+      ],
+      "title": "TranscriptOutline",
       "type": "object"
     }
   },
@@ -399,7 +547,7 @@
   },
   {
     "name": "save_note",
-    "description": "Save the notes for one part, or a whole quiz or document.",
+    "description": "Save the notes for one part, several parts, or a whole quiz or document.",
     "annotations": {
       "read_only_hint": false,
       "destructive_hint": true,
@@ -417,6 +565,25 @@
           ],
           "title": "NoteKind",
           "type": "string"
+        },
+        "Section": {
+          "description": "The notes for one transcript part.",
+          "properties": {
+            "part": {
+              "title": "Part",
+              "type": "integer"
+            },
+            "markdown": {
+              "title": "Markdown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "part",
+            "markdown"
+          ],
+          "title": "Section",
+          "type": "object"
         }
       },
       "properties": {
@@ -426,9 +593,17 @@
           "type": "string"
         },
         "markdown": {
-          "description": "The note in Markdown.",
-          "title": "Markdown",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The note in Markdown. Omit when passing sections.",
+          "title": "Markdown"
         },
         "kind": {
           "$ref": "#/$defs/NoteKind",
@@ -452,11 +627,26 @@
           "description": "Replace different content. Ask the user first.",
           "title": "Overwrite",
           "type": "boolean"
+        },
+        "sections": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Section"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Up to 20 sections, each with its part number, saved in one call instead of markdown and part.",
+          "title": "Sections"
         }
       },
       "required": [
-        "video_id",
-        "markdown"
+        "video_id"
       ],
       "title": "save_noteArguments"
     },
@@ -501,6 +691,22 @@
             "type": "integer"
           },
           "title": "Missing Parts",
+          "type": "array"
+        },
+        "saved_parts": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Saved Parts",
+          "type": "array"
+        },
+        "paths": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Paths",
           "type": "array"
         }
       },
@@ -577,8 +783,321 @@
     }
   },
   {
+    "name": "read_note",
+    "description": "List the headings of the saved document, or read one section of it.",
+    "annotations": {
+      "read_only_hint": true,
+      "idempotent_hint": true,
+      "open_world_hint": false
+    },
+    "input": {
+      "type": "object",
+      "$defs": {
+        "NoteKind": {
+          "description": "Documents that can be saved for a video.",
+          "enum": [
+            "notes",
+            "quiz"
+          ],
+          "title": "NoteKind",
+          "type": "string"
+        }
+      },
+      "properties": {
+        "video_id": {
+          "description": "The video_id returned by get_video.",
+          "title": "Video Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/NoteKind",
+          "default": "notes"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Section number to read; 0 is the whole document.",
+          "title": "Section"
+        },
+        "cursor": {
+          "default": 0,
+          "description": "next_cursor from the previous page.",
+          "title": "Cursor",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "video_id"
+      ],
+      "title": "read_noteArguments"
+    },
+    "output": {
+      "$defs": {
+        "NoteKind": {
+          "description": "Documents that can be saved for a video.",
+          "enum": [
+            "notes",
+            "quiz"
+          ],
+          "title": "NoteKind",
+          "type": "string"
+        },
+        "SectionInfo": {
+          "description": "One heading of a document.",
+          "properties": {
+            "section": {
+              "title": "Section",
+              "type": "integer"
+            },
+            "level": {
+              "title": "Level",
+              "type": "integer"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "characters": {
+              "title": "Characters",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "section",
+            "level",
+            "title",
+            "characters"
+          ],
+          "title": "SectionInfo",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "video_id": {
+          "title": "Video Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/NoteKind"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "total_sections": {
+          "title": "Total Sections",
+          "type": "integer"
+        },
+        "characters": {
+          "title": "Characters",
+          "type": "integer"
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/SectionInfo"
+          },
+          "title": "Sections",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "video_id",
+        "kind",
+        "path",
+        "total_sections",
+        "characters",
+        "sections",
+        "next_cursor",
+        "text"
+      ],
+      "title": "NoteView",
+      "type": "object"
+    }
+  },
+  {
+    "name": "edit_note",
+    "description": "Correct the saved document in place. Section numbers come from read_note.",
+    "annotations": {
+      "read_only_hint": false,
+      "destructive_hint": true,
+      "idempotent_hint": true,
+      "open_world_hint": false
+    },
+    "input": {
+      "type": "object",
+      "$defs": {
+        "Edit": {
+          "description": "One change to a document.\n\n``replace`` swaps a section, heading included, for ``markdown``;\n``insert_after`` adds ``markdown`` after a section; ``delete`` removes one;\n``replace_text`` changes the one place ``old`` occurs into ``new``.",
+          "properties": {
+            "op": {
+              "enum": [
+                "replace",
+                "insert_after",
+                "delete",
+                "replace_text"
+              ],
+              "title": "Op",
+              "type": "string"
+            },
+            "section": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Section"
+            },
+            "markdown": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Markdown"
+            },
+            "old": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Old"
+            },
+            "new": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "New"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "title": "Edit",
+          "type": "object"
+        },
+        "NoteKind": {
+          "description": "Documents that can be saved for a video.",
+          "enum": [
+            "notes",
+            "quiz"
+          ],
+          "title": "NoteKind",
+          "type": "string"
+        }
+      },
+      "properties": {
+        "video_id": {
+          "description": "The video_id returned by get_video.",
+          "title": "Video Id",
+          "type": "string"
+        },
+        "changes": {
+          "description": "Edits applied together. Each has op: replace, insert_after or delete with a section number (and markdown for the first two), or replace_text with old and new.",
+          "items": {
+            "$ref": "#/$defs/Edit"
+          },
+          "title": "Changes",
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/NoteKind",
+          "default": "notes"
+        }
+      },
+      "required": [
+        "video_id",
+        "changes"
+      ],
+      "title": "edit_noteArguments"
+    },
+    "output": {
+      "$defs": {
+        "NoteKind": {
+          "description": "Documents that can be saved for a video.",
+          "enum": [
+            "notes",
+            "quiz"
+          ],
+          "title": "NoteKind",
+          "type": "string"
+        }
+      },
+      "properties": {
+        "video_id": {
+          "title": "Video Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/NoteKind"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "edits": {
+          "title": "Edits",
+          "type": "integer"
+        },
+        "total_sections": {
+          "title": "Total Sections",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "video_id",
+        "kind",
+        "path",
+        "edits",
+        "total_sections"
+      ],
+      "title": "EditedNote",
+      "type": "object"
+    }
+  },
+  {
     "name": "export_note",
-    "description": "Export a saved document to HTML, PDF or DOCX.",
+    "description": "Export a saved document to HTML, PDF or DOCX, or a quiz to Anki cards.",
     "annotations": {
       "read_only_hint": false,
       "destructive_hint": true,
@@ -593,7 +1112,8 @@
           "enum": [
             "html",
             "pdf",
-            "docx"
+            "docx",
+            "anki"
           ],
           "title": "ExportFormat",
           "type": "string"
@@ -640,7 +1160,8 @@
           "enum": [
             "html",
             "pdf",
-            "docx"
+            "docx",
+            "anki"
           ],
           "title": "ExportFormat",
           "type": "string"
@@ -713,7 +1234,7 @@
       "read_only_hint": false,
       "destructive_hint": false,
       "idempotent_hint": true,
-      "open_world_hint": false
+      "open_world_hint": true
     },
     "input": {
       "type": "object",

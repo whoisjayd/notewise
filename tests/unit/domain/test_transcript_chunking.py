@@ -60,3 +60,50 @@ def test_words_are_not_cut():
 
 def test_hours_appear_only_when_needed():
     assert (format_timestamp(65), format_timestamp(3665)) == ("1:05", "1:01:05")
+
+
+def _speech(count, text="word " * 3, pause_after=(), gap=0.1):
+    segments, clock = [], 0.0
+    for number in range(count):
+        segments.append(Segment(clock, 1.0, f"{text.strip()} {number}"))
+        clock += 1.0 + (3.0 if number in pause_after else gap)
+    return segments
+
+
+def test_parts_are_nearly_equal_in_size():
+    parts = build_parts(_speech(100), max_bytes=400)
+    sizes = [len(part.text.encode()) for part in parts]
+
+    assert len(parts) > 2
+    assert max(sizes) <= 400
+    # No tiny leftover: the smallest part is close to the largest.
+    assert min(sizes) >= max(sizes) * 0.6
+
+
+def test_cuts_prefer_a_pause_over_an_even_split():
+    pauses = {13, 27}
+    parts = build_parts(_speech(42, pause_after=pauses), max_bytes=700)
+
+    ends = [part.text.splitlines()[-1] for part in parts[:-1]]
+    assert all(end.endswith(("13", "27")) for end in ends), ends
+
+
+def test_cuts_prefer_a_finished_sentence():
+    segments = [
+        Segment(float(n), 1.0, f"sentence number {n}" + ("." if n % 10 == 9 else ""))
+        for n in range(60)
+    ]
+
+    parts = build_parts(segments, max_bytes=600)
+
+    for part in parts[:-1]:
+        assert part.text.splitlines()[-1].endswith(".")
+
+
+def test_a_long_unbroken_run_still_respects_the_limit():
+    segments = [Segment(float(n), 1.0, "x" * 120) for n in range(30)]
+
+    parts = build_parts(segments, max_bytes=300)
+
+    assert all(len(part.text.encode()) <= 300 for part in parts)
+    assert sum(part.text.count("x" * 120) for part in parts) == 30

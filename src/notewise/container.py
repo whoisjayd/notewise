@@ -9,6 +9,7 @@ from notewise.infrastructure.settings import Settings, load_settings
 from notewise.infrastructure.sqlite_repository import SqliteRepository
 from notewise.infrastructure.transcript_files import LocalTranscriptReader
 from notewise.infrastructure.youtube_client import YouTubeClient
+from notewise.services.edit_service import EditService
 from notewise.services.export_service import ExportService
 from notewise.services.note_service import NoteService
 from notewise.services.playlist_service import PlaylistService
@@ -26,6 +27,7 @@ class Container:
     settings: Settings
     videos: VideoService
     notes: NoteService
+    edits: EditService
     exports: ExportService
     jobs: PlaylistService
 
@@ -43,6 +45,7 @@ def build_container(
         settings=settings,
         videos=VideoService(provider, repository, store, LocalTranscriptReader()),
         notes=NoteService(repository, store),
+        edits=EditService(repository, store),
         exports=ExportService(repository, store, DocumentExporter()),
         jobs=PlaylistService(provider, repository, store),
     )

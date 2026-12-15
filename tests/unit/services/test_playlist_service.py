@@ -161,3 +161,12 @@ def test_a_started_video_marked_failed_stays_skipped(service, repository, notes)
 
     assert statuses(job)[0] is ItemStatus.FAILED
     assert job.next_video_id == SECOND
+
+
+def test_get_job_leaves_the_stored_job_alone(service, repository, notes):
+    job_id = service.open_job(FIRST).job_id
+    repository.save_video(VideoInfo(FIRST, "One"))
+    notes.documents[(FIRST, NoteKind.NOTES)] = "done"
+
+    assert service.get_job(job_id).done == 1
+    assert repository.load_job(job_id).items[0].status is ItemStatus.PENDING
